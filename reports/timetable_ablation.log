@@ -1,0 +1,8 @@
+W1125 22:04:40.802000 14814 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+  v1_structure_pretrained_detector     synthetic_heldout  full F1 0.757  perfect 23/150
+  v1_structure_pretrained_detector     real_schedule      full F1 0.896  perfect 2/6
+  v1_structure_finetuned_detector      synthetic_heldout  full F1 0.802  perfect 24/150
+  v1_structure_finetuned_detector      real_schedule      full F1 0.939  perfect 3/6
+  v2_structure_finetuned_detector      synthetic_heldout  full F1 0.860  perfect 35/150
+  v2_structure_finetuned_detector      real_schedule      full F1 0.913  perfect 1/6
+ABLATION DONE

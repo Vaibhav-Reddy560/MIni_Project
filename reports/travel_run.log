@@ -1,0 +1,25 @@
+Simulated 168 trips, 144 in the journey log, 114 receipts; 33% of 70 mornings late → /Volumes/Extra Storage/Projects/Will I Be On Time/data/interim/simulated/export
+/Volumes/Extra Storage/Projects/Will I Be On Time/src/ontime/travel/journey.py:298: FutureWarning: The NumPy global RNG was seeded by calling `np.random.seed`. In a future version this function will no longer use the global RNG. Pass `rng` explicitly to opt-in to the new behaviour and silence this warning.
+  shap.summary_plot(values, X, show=False, max_display=top)
+Journey time — simulated semester: 144 trips, 100 tested over 10 weeks (walk-forward)
+  planner        MAE 10.43 min  RMSE 13.84  within ±5 min  33.0%  bias -9.09
+  pathos_rule    MAE  7.90 min  RMSE 10.19  within ±5 min  48.0%  bias +1.66
+  ridge          MAE  8.48 min  RMSE 10.91  within ±5 min  35.0%  bias +1.57
+  random_forest  MAE  6.70 min  RMSE  9.23  within ±5 min  54.0%  bias +1.46
+  lightgbm_all_features MAE  6.89 min  RMSE  9.11  within ±5 min  50.0%  bias +0.05
+  lightgbm       MAE  6.58 min  RMSE  8.53  within ±5 min  50.0%  bias -0.16
+  p90_raw        P90 coverage  80.0%
+  p90            P90 coverage  94.0%
+  ablations (LightGBM MAE): {"all features": 6.89, "without weather": 7.26, "without calendar": 6.79, "without route history": 6.5, "planned time only": 7.24}
+  top SHAP features: ['planned_kmh', 'peak', 'temperature', 'rain_mm', 'weekday', 'hour_cos']
+Fares — simulated semester: 114 receipts, 89 predicted walk-forward
+  tariff_only  MAE ₹  15.6  MAPE   9.7%  bias ₹ -13.1
+  pathos_rule  MAE ₹  13.1  MAPE   8.3%  bias ₹  -3.9
+  ridge        MAE ₹  12.4  MAPE   8.1%  bias ₹  -1.9
+  lightgbm     MAE ₹  11.9  MAPE   8.0%  bias ₹  -3.7
+Late arrival — simulated semester: 70 college days, 50 forecast walk-forward, 26% late
+  base_rate  Brier 0.216  log loss 0.623  AUC 0.598
+  two_step   Brier 0.159  log loss 0.480  AUC 0.767
+  direct     Brier 0.167  log loss 0.500  AUC 0.809
+Mid-trip — 60 leg boundaries: planner MAE 13.3 min, model 1.9 min, P90 coverage 98%
+TRAVEL DONE

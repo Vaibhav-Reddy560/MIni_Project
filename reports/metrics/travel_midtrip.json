@@ -1,0 +1,14 @@
+{
+  "source": "your real trips (117 from PathOS)",
+  "legs": 154,
+  "boundaries": 17,
+  "mae_min": {
+    "planner": 25.916466293644543,
+    "midtrip_p50": 25.107920535266672
+  },
+  "median_error_min": {
+    "planner": 2.1707843192692167,
+    "midtrip_p50": 2.2206597001442816
+  },
+  "p90_coverage_pct": 100.0
+}

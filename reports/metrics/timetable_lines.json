@@ -1,0 +1,104 @@
+{
+  "synthetic_heldout": {
+    "structure_model_only": {
+      "full_f1": 0.8546795235394214,
+      "perfect": 37,
+      "timetables": 150,
+      "room_accuracy": 0.9641495041952708,
+      "grid_from": {
+        "structure model": 150
+      }
+    },
+    "with_ruled_lines": {
+      "full_f1": 0.8696143842587357,
+      "perfect": 50,
+      "timetables": 150,
+      "room_accuracy": 0.9617668893838159,
+      "grid_from": {
+        "ruling lines": 96,
+        "structure model": 54
+      }
+    },
+    "by_ruling": {
+      "all": {
+        "structure_model_only": 0.877,
+        "with_ruled_lines": 0.904,
+        "n": 96
+      },
+      "outer_and_header": {
+        "structure_model_only": 0.871,
+        "with_ruled_lines": 0.871,
+        "n": 19
+      },
+      "none": {
+        "structure_model_only": 0.804,
+        "with_ruled_lines": 0.804,
+        "n": 17
+      },
+      "horizontal": {
+        "structure_model_only": 0.743,
+        "with_ruled_lines": 0.743,
+        "n": 18
+      }
+    }
+  },
+  "real_schedule": {
+    "structure_model_only": {
+      "full_f1": 0.9465648854961831,
+      "perfect": 4,
+      "timetables": 6,
+      "room_accuracy": 1.0,
+      "grid_from": {
+        "structure model": 6
+      }
+    },
+    "with_ruled_lines": {
+      "full_f1": 0.9465648854961831,
+      "perfect": 4,
+      "timetables": 6,
+      "room_accuracy": 1.0,
+      "grid_from": {
+        "ruling lines": 4,
+        "structure model": 2
+      }
+    },
+    "by_ruling": {
+      "all": {
+        "structure_model_only": 1.0,
+        "with_ruled_lines": 1.0,
+        "n": 4
+      },
+      "none": {
+        "structure_model_only": 0.78,
+        "with_ruled_lines": 0.78,
+        "n": 1
+      },
+      "outer_and_header": {
+        "structure_model_only": 0.889,
+        "with_ruled_lines": 0.889,
+        "n": 1
+      }
+    }
+  },
+  "real_photos": {
+    "structure_model_only": {
+      "full_f1": 0.7951807228915663,
+      "perfect": 0,
+      "timetables": 2,
+      "room_accuracy": 0.8695652173913043,
+      "grid_from": {
+        "structure model": 2
+      }
+    },
+    "with_ruled_lines": {
+      "full_f1": 1.0,
+      "perfect": 2,
+      "timetables": 2,
+      "room_accuracy": 0.88,
+      "grid_from": {
+        "ruling lines": 2
+      }
+    },
+    "by_ruling": {}
+  }
+}

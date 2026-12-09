@@ -1,0 +1,10 @@
+W1125 18:17:14.347000 10588 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/367 [00:00<?, ?it/s]Loading weights: 100%|██████████| 367/367 [00:00<00:00, 14654.93it/s]
+    epoch 1/6: loss 1.8581 (368s)
+    epoch 2/6: loss 0.9599 (382s)
+    epoch 3/6: loss 0.7783 (470s)
+    epoch 4/6: loss 0.7190 (348s)
+    epoch 5/6: loss 0.6690 (335s)
+    epoch 6/6: loss 0.6494 (350s)
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  4.35it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  4.34it/s]
+DONE

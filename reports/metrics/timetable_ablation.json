@@ -1,0 +1,332 @@
+{
+  "v1_structure_pretrained_detector": {
+    "synthetic_heldout": {
+      "full_f1": 0.7573249832252292,
+      "slot_f1": 0.8255423842540819,
+      "room_accuracy": 0.9435215946843853,
+      "perfect": 23,
+      "timetables": 150,
+      "mean_image_f1": 0.718,
+      "breakdown": {
+        "font": {
+          "Verdana": {
+            "n": 61,
+            "mean_f1": 0.839
+          },
+          "Georgia": {
+            "n": 45,
+            "mean_f1": 0.839
+          },
+          "Courier New": {
+            "n": 44,
+            "mean_f1": 0.428
+          }
+        },
+        "lines": {
+          "all": {
+            "n": 96,
+            "mean_f1": 0.808
+          },
+          "outer_and_header": {
+            "n": 19,
+            "mean_f1": 0.609
+          },
+          "none": {
+            "n": 17,
+            "mean_f1": 0.638
+          },
+          "horizontal": {
+            "n": 18,
+            "mean_f1": 0.432
+          }
+        },
+        "faculty_table": {
+          "False": {
+            "n": 113,
+            "mean_f1": 0.75
+          },
+          "True": {
+            "n": 37,
+            "mean_f1": 0.62
+          }
+        }
+      }
+    },
+    "real_schedule": {
+      "full_f1": 0.8957528957528957,
+      "slot_f1": 0.9343629343629343,
+      "room_accuracy": 0.9887640449438202,
+      "perfect": 2,
+      "timetables": 6,
+      "mean_image_f1": 0.893,
+      "breakdown": {
+        "font": {
+          "Verdana": {
+            "n": 1,
+            "mean_f1": 0.791
+          },
+          "Courier New": {
+            "n": 2,
+            "mean_f1": 0.839
+          },
+          "Times New Roman": {
+            "n": 1,
+            "mean_f1": 1.0
+          },
+          "Arial": {
+            "n": 1,
+            "mean_f1": 1.0
+          },
+          "Tahoma": {
+            "n": 1,
+            "mean_f1": 0.889
+          }
+        },
+        "lines": {
+          "all": {
+            "n": 4,
+            "mean_f1": 0.925
+          },
+          "none": {
+            "n": 1,
+            "mean_f1": 0.769
+          },
+          "outer_and_header": {
+            "n": 1,
+            "mean_f1": 0.889
+          }
+        },
+        "faculty_table": {
+          "True": {
+            "n": 3,
+            "mean_f1": 0.893
+          },
+          "False": {
+            "n": 3,
+            "mean_f1": 0.893
+          }
+        }
+      }
+    }
+  },
+  "v1_structure_finetuned_detector": {
+    "synthetic_heldout": {
+      "full_f1": 0.8023466666666667,
+      "slot_f1": 0.8780800000000001,
+      "room_accuracy": 0.9514307228915663,
+      "perfect": 24,
+      "timetables": 150,
+      "mean_image_f1": 0.801,
+      "breakdown": {
+        "font": {
+          "Verdana": {
+            "n": 61,
+            "mean_f1": 0.918
+          },
+          "Georgia": {
+            "n": 45,
+            "mean_f1": 0.903
+          },
+          "Courier New": {
+            "n": 44,
+            "mean_f1": 0.533
+          }
+        },
+        "lines": {
+          "all": {
+            "n": 96,
+            "mean_f1": 0.847
+          },
+          "outer_and_header": {
+            "n": 19,
+            "mean_f1": 0.727
+          },
+          "none": {
+            "n": 17,
+            "mean_f1": 0.733
+          },
+          "horizontal": {
+            "n": 18,
+            "mean_f1": 0.693
+          }
+        },
+        "faculty_table": {
+          "False": {
+            "n": 113,
+            "mean_f1": 0.811
+          },
+          "True": {
+            "n": 37,
+            "mean_f1": 0.767
+          }
+        }
+      }
+    },
+    "real_schedule": {
+      "full_f1": 0.9393939393939394,
+      "slot_f1": 0.9696969696969697,
+      "room_accuracy": 1.0,
+      "perfect": 3,
+      "timetables": 6,
+      "mean_image_f1": 0.94,
+      "breakdown": {
+        "font": {
+          "Verdana": {
+            "n": 1,
+            "mean_f1": 1.0
+          },
+          "Courier New": {
+            "n": 2,
+            "mean_f1": 0.833
+          },
+          "Times New Roman": {
+            "n": 1,
+            "mean_f1": 1.0
+          },
+          "Arial": {
+            "n": 1,
+            "mean_f1": 1.0
+          },
+          "Tahoma": {
+            "n": 1,
+            "mean_f1": 0.977
+          }
+        },
+        "lines": {
+          "all": {
+            "n": 4,
+            "mean_f1": 0.989
+          },
+          "none": {
+            "n": 1,
+            "mean_f1": 0.711
+          },
+          "outer_and_header": {
+            "n": 1,
+            "mean_f1": 0.977
+          }
+        },
+        "faculty_table": {
+          "True": {
+            "n": 3,
+            "mean_f1": 0.992
+          },
+          "False": {
+            "n": 3,
+            "mean_f1": 0.889
+          }
+        }
+      }
+    }
+  },
+  "v2_structure_finetuned_detector": {
+    "synthetic_heldout": {
+      "full_f1": 0.8603448275862069,
+      "slot_f1": 0.9254310344827585,
+      "room_accuracy": 0.9656283566058003,
+      "perfect": 35,
+      "timetables": 150,
+      "mean_image_f1": 0.856,
+      "breakdown": {
+        "font": {
+          "Verdana": {
+            "n": 61,
+            "mean_f1": 0.922
+          },
+          "Georgia": {
+            "n": 45,
+            "mean_f1": 0.901
+          },
+          "Courier New": {
+            "n": 44,
+            "mean_f1": 0.72
+          }
+        },
+        "lines": {
+          "all": {
+            "n": 96,
+            "mean_f1": 0.881
+          },
+          "outer_and_header": {
+            "n": 19,
+            "mean_f1": 0.876
+          },
+          "none": {
+            "n": 17,
+            "mean_f1": 0.818
+          },
+          "horizontal": {
+            "n": 18,
+            "mean_f1": 0.742
+          }
+        },
+        "faculty_table": {
+          "False": {
+            "n": 113,
+            "mean_f1": 0.852
+          },
+          "True": {
+            "n": 37,
+            "mean_f1": 0.869
+          }
+        }
+      }
+    },
+    "real_schedule": {
+      "full_f1": 0.9125475285171103,
+      "slot_f1": 0.9429657794676807,
+      "room_accuracy": 1.0,
+      "perfect": 1,
+      "timetables": 6,
+      "mean_image_f1": 0.911,
+      "breakdown": {
+        "font": {
+          "Verdana": {
+            "n": 1,
+            "mean_f1": 0.955
+          },
+          "Courier New": {
+            "n": 2,
+            "mean_f1": 0.843
+          },
+          "Times New Roman": {
+            "n": 1,
+            "mean_f1": 1.0
+          },
+          "Arial": {
+            "n": 1,
+            "mean_f1": 0.933
+          },
+          "Tahoma": {
+            "n": 1,
+            "mean_f1": 0.889
+          }
+        },
+        "lines": {
+          "all": {
+            "n": 4,
+            "mean_f1": 0.961
+          },
+          "none": {
+            "n": 1,
+            "mean_f1": 0.732
+          },
+          "outer_and_header": {
+            "n": 1,
+            "mean_f1": 0.889
+          }
+        },
+        "faculty_table": {
+          "True": {
+            "n": 3,
+            "mean_f1": 0.948
+          },
+          "False": {
+            "n": 3,
+            "mean_f1": 0.873
+          }
+        }
+      }
+    }
+  }
+}

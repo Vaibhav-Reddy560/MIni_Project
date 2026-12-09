@@ -1,0 +1,19 @@
+# CO2 per passenger-km for each way of travelling, used to rank the ways to go.
+#
+# Road vehicles: "India Specific Road Transport Emission Factors", Version 1.0 (2015), India GHG
+# Program, Summary of Emission Factors (pp. 8-9). Those figures are per vehicle-km; a hired auto,
+# cab or bike taxi carries one student, so per vehicle-km is per passenger-km here (the empty
+# drive to the pickup is not counted).
+# https://indiaghgp.org/sites/default/files/Road%20Transport%20Technical%20Paper.pdf
+source: India GHG Program, India Specific Road Transport Emission Factors v1.0 (2015)
+kg_co2_per_km:
+  walk: 0.0
+  bikeTaxi: 0.0334   # Two wheelers: Scooter <110 CC
+  auto: 0.10768      # Three wheelers: CNG
+  cab: 0.130         # Passenger car: Hatchback <1400 CC, Gasoline (the cheapest app class)
+  bus: 0.015161      # Bus, per passenger-km (intracity)
+  metro: 0.015161    # ASSUMPTION: the paper gives no metro figure; the bus figure is used until a
+                     # sourced value for Namma Metro is added here.
+assumptions:
+  metro: "No India-specific metro factor in the cited paper; set equal to the bus figure."
+  occupancy: "Hired road vehicles carry one passenger."

@@ -1,0 +1,211 @@
+{
+  "n_train": 3000,
+  "n_test": 150,
+  "epochs": 6,
+  "structure": {
+    "pretrained": {
+      "row_precision": 0.704,
+      "row_recall": 0.721,
+      "column_precision": 0.904,
+      "column_recall": 0.931,
+      "spanning_precision": 0.426,
+      "spanning_recall": 0.284
+    },
+    "finetuned": {
+      "row_precision": 0.996,
+      "row_recall": 1.0,
+      "column_precision": 0.996,
+      "column_recall": 1.0,
+      "spanning_precision": 0.918,
+      "spanning_recall": 0.891
+    }
+  },
+  "readers": {
+    "ocr_engine": "vision",
+    "synthetic_heldout": {
+      "pathos_reader": {
+        "timetables": 150,
+        "gold_sessions": 4498,
+        "predicted_sessions": 3136,
+        "slot": {
+          "precision": 0.8450255102040817,
+          "recall": 0.5891507336594042,
+          "f1": 0.6942625098244696
+        },
+        "full": {
+          "precision": 0.7184311224489796,
+          "recall": 0.5008892841262783,
+          "f1": 0.590254126277181
+        },
+        "room_accuracy": 0.9304347826086956,
+        "timetables_perfect": 3,
+        "seconds_per_image": 0.3957084099451701
+      },
+      "tatr_pretrained": {
+        "timetables": 150,
+        "gold_sessions": 4498,
+        "predicted_sessions": 4360,
+        "slot": {
+          "precision": 0.8704128440366973,
+          "recall": 0.8437083148065807,
+          "f1": 0.8568525626552269
+        },
+        "full": {
+          "precision": 0.7974770642201835,
+          "recall": 0.7730102267674522,
+          "f1": 0.7850530593813502
+        },
+        "room_accuracy": 0.9377559377559378,
+        "timetables_perfect": 44,
+        "seconds_per_image": 0.8941862138112386,
+        "flagged": 114,
+        "flagged_actually_wrong": 81
+      },
+      "tatr_finetuned": {
+        "timetables": 150,
+        "gold_sessions": 4498,
+        "predicted_sessions": 4345,
+        "slot": {
+          "precision": 0.9477560414269275,
+          "recall": 0.9155180080035571,
+          "f1": 0.9313581363790567
+        },
+        "full": {
+          "precision": 0.8849252013808976,
+          "recall": 0.85482436638506,
+          "f1": 0.8696143842587357
+        },
+        "room_accuracy": 0.9617668893838159,
+        "timetables_perfect": 50,
+        "seconds_per_image": 0.8836759599049886,
+        "flagged": 66,
+        "flagged_actually_wrong": 37
+      }
+    },
+    "real_schedule": {
+      "pathos_reader": {
+        "timetables": 6,
+        "gold_sessions": 132,
+        "predicted_sessions": 126,
+        "slot": {
+          "precision": 0.8888888888888888,
+          "recall": 0.8484848484848485,
+          "f1": 0.8682170542635659
+        },
+        "full": {
+          "precision": 0.7619047619047619,
+          "recall": 0.7272727272727273,
+          "f1": 0.7441860465116279
+        },
+        "room_accuracy": 0.9166666666666666,
+        "timetables_perfect": 0,
+        "seconds_per_image": 0.2880253791809082
+      },
+      "tatr_pretrained": {
+        "timetables": 6,
+        "gold_sessions": 132,
+        "predicted_sessions": 136,
+        "slot": {
+          "precision": 0.9117647058823529,
+          "recall": 0.9393939393939394,
+          "f1": 0.9253731343283583
+        },
+        "full": {
+          "precision": 0.8897058823529411,
+          "recall": 0.9166666666666666,
+          "f1": 0.9029850746268656
+        },
+        "room_accuracy": 1.0,
+        "timetables_perfect": 4,
+        "seconds_per_image": 0.8507251739501953,
+        "flagged": 0,
+        "flagged_actually_wrong": 0
+      },
+      "tatr_finetuned": {
+        "timetables": 6,
+        "gold_sessions": 132,
+        "predicted_sessions": 130,
+        "slot": {
+          "precision": 0.9615384615384616,
+          "recall": 0.946969696969697,
+          "f1": 0.9541984732824428
+        },
+        "full": {
+          "precision": 0.9538461538461539,
+          "recall": 0.9393939393939394,
+          "f1": 0.9465648854961831
+        },
+        "room_accuracy": 1.0,
+        "timetables_perfect": 4,
+        "seconds_per_image": 0.7764518658320109,
+        "flagged": 0,
+        "flagged_actually_wrong": 0
+      }
+    },
+    "real_photos": {
+      "pathos_reader": {
+        "timetables": 2,
+        "gold_sessions": 50,
+        "predicted_sessions": 48,
+        "slot": {
+          "precision": 0.9791666666666666,
+          "recall": 0.94,
+          "f1": 0.9591836734693877
+        },
+        "full": {
+          "precision": 0.9583333333333334,
+          "recall": 0.92,
+          "f1": 0.9387755102040817
+        },
+        "room_accuracy": 1.0,
+        "timetables_perfect": 1,
+        "seconds_per_image": 0.639798641204834
+      },
+      "tatr_pretrained": {
+        "timetables": 2,
+        "gold_sessions": 50,
+        "predicted_sessions": 50,
+        "slot": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "full": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "room_accuracy": 0.88,
+        "timetables_perfect": 2,
+        "seconds_per_image": 0.9839708805084229,
+        "flagged": 0,
+        "flagged_actually_wrong": 0
+      },
+      "tatr_finetuned": {
+        "timetables": 2,
+        "gold_sessions": 50,
+        "predicted_sessions": 50,
+        "slot": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "full": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "room_accuracy": 0.88,
+        "timetables_perfect": 2,
+        "seconds_per_image": 0.9143224954605103,
+        "flagged": 0,
+        "flagged_actually_wrong": 0
+      }
+    }
+  },
+  "round_2": {
+    "detector": "fine-tuned on 3000 drawn pages, 4 epochs",
+    "structure": "continued from round 1 for 4 epochs at lr 3e-5 on 3000 harder pages",
+    "ruled_lines": "grid read off printed lines when the table is fully ruled"
+  }
+}

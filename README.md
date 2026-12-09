@@ -1,0 +1,306 @@
+# Intelligent Schedule and Commute Planner for Students
+
+*Timetable Recognition, Email Understanding and Travel-Time Prediction*
+
+Machine learning on a Bengaluru student's own phone data: reading their **timetable** from a photo,
+reading their **mail** for what needs them, and **getting them there** on time. Mini Project Work
+(24AM5PWMPW), Department of Machine Learning, BMS College of Engineering. The synopsis, review slides
+and weekly report are in [docs/](docs).
+
+The data comes from PathOS, a personal iOS app built before this course. The app is
+**not** part of the project and is never changed: its backup and journey log are copied off the phone
+read-only, and each module's baseline is what PathOS does today — so the app's work is the benchmark,
+not wasted.
+
+| Module | Input | Model | PathOS today (baseline) |
+|---|---|---|---|
+| 1 · Reading the timetable | a photo | Table Transformer fine-tuned on drawn timetables + OCR + parser | Apple Vision's document reader + TimetableGrid's repair rules |
+| 2 · Reading mail | the inbox | TF-IDF + logistic regression → DistilBERT (two heads), DistilBERT tagger for details | keyword rules; Apple's on-device model |
+| 3 · Getting there | trips | LightGBM on log(actual/planned) + conformal P90, fare model, late-arrival risk | the planner's time; CommuteLearning's median ratio |
+
+### My week: the three working on each other
+
+The modules aren't three separate demos; each one's output is another's input.
+
+* **Timetable → week.** A photo read by module 1 and saved ("use as my weekly schedule") becomes the
+  schedule every other part plans with (until then, PathOS's own schedule from the backup).
+* **Mail → timetable.** Mail is fetched from the student's own mailbox (read-only) and read by module
+  2. The course it names is matched to the schedule — by name, by initials, or as an abbreviation
+  ("Deep Learning" → DEL) — so "Tomorrow's Deep Learning class is cancelled" takes that session off
+  the day, a task with no date is due by the course's next session, and an event that overlaps a
+  session says so. Electives in one slot show as one row.
+* **Timetable + mail → travel.** Module 3 plans each place to be, door to door and in order: college
+  for the first session, every event with a time and a place; a trip starts where the last stop left
+  the student (an event in Indiranagar, then college), and a campus event during college needs none.
+
+Every part says where its data came from: the saved schedule or PathOS's; the mailbox, a mailbox
+file, PathOS's export, or — only when chosen — a sample inbox labelled as made up; real journeys or
+the simulated semester.
+
+## Running it
+
+```bash
+brew install libomp tesseract            # LightGBM's runtime; the open-source OCR
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+uv pip install --python .venv/bin/python pyobjc-framework-Vision pyobjc-framework-Quartz   # macOS: Apple's OCR
+```
+
+Models download from Hugging Face on first use (DistilBERT, Table Transformer, Qwen2.5-1.5B).
+
+```bash
+.venv/bin/ontime extract                 # copy PathOS's data off the phone (cable or same Wi-Fi), read-only
+.venv/bin/ontime import BACKUP.json --prefs com.vaibhavreddy.pathos.plist   # or a backup you already have
+.venv/bin/ontime all                     # simulate, then train and evaluate all three modules
+.venv/bin/ontime demo                    # the demo at http://127.0.0.1:7860 (My week · Timetable · Mail · Getting there · How well it works)
+.venv/bin/python -m pytest               # tests
+.venv/bin/dvc repro                      # the same pipeline through DVC
+.venv/bin/mlflow ui --backend-store-uri sqlite:///mlflow.db   # every run, side by side
+```
+
+Your own data:
+
+```bash
+.venv/bin/ontime read-timetable photo.jpg --save      # read a timetable photo; --save: use it as my weekly schedule
+.venv/bin/ontime connect-mail you@bmsce.ac.in         # asks for an app password; checks it; keeps it in the Keychain
+.venv/bin/ontime connect-mail you@gmail.com           # a second mailbox: both are read, each mail labelled College or Personal
+.venv/bin/ontime inbox --days 21                      # fetch (read-only) and read the last three weeks of every mailbox
+.venv/bin/ontime forget-mail you@gmail.com            # disconnect one (password out of the Keychain, its mail out of the inbox)
+.venv/bin/ontime inbox --mbox ~/Downloads/Takeout/Mail/All\ mail.mbox    # or a Google Takeout export
+.venv/bin/ontime plan --start 2026-11-30              # my week, from all of the above
+```
+
+Single tasks:
+
+```bash
+.venv/bin/ontime read-timetable photo.jpg
+.venv/bin/ontime classify-mail --sender "ACM" --subject "Workshop on MLOps" --body "3 Dec, 2 PM, Seminar Hall 1"
+.venv/bin/ontime ways --arrive "2026-11-27 09:00" --now "2026-11-27 08:00"
+.venv/bin/ontime plan --start 2026-11-30 --sample-mail      # the sample inbox, labelled as made up
+```
+
+## Data and privacy
+
+* **Real data** — `ontime extract` copies the newest `PathOS-backup-*.json` and the preferences plist
+  (whose `pathos.commute.samples` holds the journey log, planned against actual minutes) from the app's
+  container with `xcrun devicectl`. Every coordinate is rounded to a ~500 m grid before anything is saved.
+  Nothing personal enters Git (see `.gitignore`); no cloud model sees mail or location. Weather is asked
+  of Open-Meteo for a 0.1° (~11 km) square, never a precise place.
+* **Mail** — fetched over IMAP from the student's own mailboxes (college and personal; each is kept as
+  its own part of the inbox, so fetching one never drops the other's mail): the folder is opened read-only and
+  messages are fetched with `BODY.PEEK`, so nothing is marked read, moved or changed. Gmail needs an
+  app password (Google Account → Security → 2-Step Verification → App passwords); it is checked once,
+  then kept in the macOS Keychain (service `ontime-mail`) or read from `ONTIME_MAIL_PASSWORD` — never
+  written to a file or printed. A college Google Workspace account may not allow app passwords; then
+  a Google Takeout `.mbox` (or `.eml` files) works the same way. Bodies are cleaned (quotes, links,
+  footers) and kept to 1,500 characters; the read inbox and the saved schedule live in
+  `data/interim/app_state/`, which Git ignores.
+* **Your trips** — a current PathOS backup (Settings → Backup → Share) carries the day travel log:
+  every stretch the phone saw — mode, start and end time, distance, where from and to — plus ride
+  receipts (fares) and departures from home. Each stretch becomes a training trip (the planner's time
+  for that mode and distance at that hour against the time it really took), with the real weather of
+  that hour joined in. Import it with `ontime import BACKUP.json` (or in the demo, under Getting there),
+  then `ontime travel`. The only backup on this Mac (20 September) predates the travel log.
+* **Weather** — hourly rain and temperature for Bengaluru from Open-Meteo: history for training, the
+  forecast for planning. Rain in the hour and the hour before are model features, so on real trips
+  the model learns what rain costs this student. Until then, the simulated semester's rain effect is
+  set by intensity — light rain barely matters (inclement-weather traffic studies find no significant
+  effect under ~4–5 mm/h), heavier rain more — calibrated to the +30% average (up to +62%) measured on
+  rainy days across Bengaluru commutes in August 2022 (MoveInSync). Getting there shows the forecast
+  for each trip and the minutes it adds.
+* **Simulated data** — until there are at least 60 real journeys, the travel models run on a simulated
+  semester (`src/ontime/travel/simulate.py`): a synthetic home, the real college location, the real
+  2026 Karnataka holidays and real hourly Bengaluru weather, with every assumption about how trips go
+  written down as a named constant. **Results on simulated data show the pipeline works; they are not
+  findings about Bengaluru.** Every result says which data it came from.
+* **Synthetic training data** — timetables are drawn (`timetable/synth.py`) and an inbox generated
+  (`mail/synth.py`) with exact labels. The mail generator shares no wording or senders with the real
+  mail used for testing, and both generators hold out whole templates, fonts and layouts for testing.
+* **Labels** — `labels/mail_kinds.csv` holds hand-labelled kinds for real mail (drafts: review them).
+  `ontime mail` writes `labels/mail_to_label_next.csv`: the real mail the model is least sure of, to
+  label next. Real timetable photos go in `data/raw/timetable_photos/` as `name.jpg` with `name.json`
+  holding `{"sessions": [{"weekday": 2, "start": 540, "end": 595, "subject": "DL", "room": "CR-3"}]}`
+  (weekday: 1 = Sunday … 7 = Saturday; minutes since midnight).
+
+## What the numbers can and can't say
+
+* **Travel runs on the simulator** until a fresh export with a journey log is copied off the phone
+  (the only backup on this Mac, from 20 September, has none). The NYC taxi check is real data.
+* **Real mail is a small test**: 35 mails, hand-labelled as drafts. No real add/dismiss decisions
+  exist yet (all 35 were still pending), so the "act" head is trained and tested on synthetic decisions.
+* **Two real timetables so far** (`data/raw/timetable_photos/`): the student's own BMSCE timetable,
+  scored against the schedule PathOS saved from it (an answer key made by PathOS's reader, so it
+  favours PathOS), and another college's (Dayananda Sagar), a phone-quality image whose answer key
+  was typed by hand. Two pages is a small test; more real photos are the most useful next data.
+* **The first version failed on real pages, and why.** On the student's timetable the structure model
+  split one wide column into three and missed two merged lab cells (19 of 28 sessions); on the second
+  it merged neighbouring rows (6 of 22). A structure model trained on drawn pages estimates rows and
+  columns; a ruled table prints them. So a fully ruled table's grid is now read off its lines
+  (`timetable/lines.py`: long-line masks, line positions, a missing stretch of line = a merged cell,
+  merged cells kept rectangular), with the structure model as a cross-check and as the reader for
+  tables that aren't fully ruled. Guards keep the page's edge or a second table from being taken for
+  the grid; on the drawn test set it changes only fully ruled tables.
+* Double periods (the same subject in two consecutive slots) are scored as one session on both sides,
+  so a reading isn't marked wrong for writing a double period once (as PathOS does) or twice.
+* PathOS's journey log records "road", not which vehicle, so an auto, a bike taxi and a cab get the
+  same predicted time; the ways to go differ in fare and CO2.
+* The conformal P90 still covers a little more than 90% when later weeks are calmer than earlier ones
+  (monsoon to dry season): conformal guarantees assume the future resembles the past. Scaling each
+  trip's margin by how variable its kind of trip is (metro or road, rain or dry) narrowed it without
+  losing coverage.
+* **Validation mail guided fixes.** The 64 hand-written validation mails were used to find errors
+  (marketing read as events, tool notifications read as noise) and to choose the ensemble weight, so
+  their scores are optimistic. The real mail was never used to choose anything.
+* **Fixes came from failure analysis, not more epochs.** Timetables: per-image F1 broken down by font,
+  ruling and layout showed the weak cases; the fixes were a fine-tuned table detector and harder
+  training pages. Mail details: span labels in shortened synthetic mail were misaligned by the
+  greeting's length, teaching the tagger to start mid-word; realigning them took span F1 from 0.77 to
+  0.97. Travel: the route-history features overfit 144 trips; the model now chooses its features by
+  walk-forward on earlier weeks only, so the test week never influences the choice.
+* The metro's CO2 figure is an assumption (the cited source has none); see `configs/emissions.yaml`.
+* The weekly plan places a mail's venue by PathOS's saved places, campus words and a list of Bengaluru
+  areas; anywhere else is listed without a journey rather than guessed.
+
+## Results
+
+<!-- RESULTS -->
+
+### 1 · Reading the timetable
+
+Fine-tuned in two rounds (2,500 drawn timetables for 6 epochs, then 3,000 harder ones for 4 more), with the table detector fine-tuned too; OCR: vision. A session is *read* when its day, start, end and subject are all right.
+
+**Held-out styles (fonts, layouts and photo distortions never trained on)**
+
+| Reader | Sessions F1 | Slots F1 | Rooms | Timetables perfect | s/image | Flags that were right to flag |
+|---|---|---|---|---|---|---|
+| pathos reader | 0.590 | 0.694 | 93.0% | 3/150 | 0.4 | — |
+| tatr pretrained | 0.785 | 0.857 | 93.8% | 44/150 | 0.9 | 71% of 114 flagged were misread (vs 20% of all sessions) |
+| tatr finetuned | 0.870 | 0.931 | 96.2% | 50/150 | 0.9 | 56% of 66 flagged were misread (vs 12% of all sessions) |
+
+**The student's real weekly schedule, drawn in college styles**
+
+| Reader | Sessions F1 | Slots F1 | Rooms | Timetables perfect | s/image | Flags that were right to flag |
+|---|---|---|---|---|---|---|
+| pathos reader | 0.744 | 0.868 | 91.7% | 0/6 | 0.3 | — |
+| tatr pretrained | 0.903 | 0.925 | 100.0% | 4/6 | 0.9 | — |
+| tatr finetuned | 0.947 | 0.954 | 100.0% | 4/6 | 0.8 | — |
+
+**Real timetables: the student's own (answer key: the schedule PathOS saved from it, which favours PathOS's reader) and another college's, a phone-quality image (answer key typed by hand)**
+
+| Reader | Sessions F1 | Slots F1 | Rooms | Timetables perfect | s/image | Flags that were right to flag |
+|---|---|---|---|---|---|---|
+| pathos reader | 0.939 | 0.959 | 100.0% | 1/2 | 0.6 | — |
+| tatr pretrained | 1.000 | 1.000 | 88.0% | 2/2 | 1.0 | — |
+| tatr finetuned | 1.000 | 1.000 | 88.0% | 2/2 | 0.9 | — |
+
+Structure detection on held-out crops (recall at IoU 0.5):
+
+| Model | Rows | Columns | Merged cells |
+|---|---|---|---|
+| pretrained | 0.721 | 0.931 | 0.284 |
+| finetuned | 1.000 | 1.000 | 0.891 |
+
+Reading a fully ruled table's grid off its printed lines (`timetable/lines.py`), with the structure model as a cross-check and as the reader for every other table:
+
+| Test set | Structure model only | With ruled lines | Perfect (model → lines) |
+|---|---|---|---|
+| Held-out styles | 0.855 | 0.870 | 37/150 → 50/150 |
+| The student's real weekly schedule, drawn in college styles | 0.947 | 0.947 | 4/6 → 4/6 |
+| Real timetables | 0.795 | 1.000 | 0/2 → 2/2 |
+
+Held-out, by how the table is ruled: all 0.877 → 0.904 (n=96); outer and header 0.871 → 0.871 (n=19); none 0.804 → 0.804 (n=17); horizontal 0.743 → 0.743 (n=18). Tables not fully ruled are left to the model, unchanged.
+
+What each fix bought, on the same held-out images (the failure analysis found monospace fonts, tables ruled only horizontally and pages with a second, faculty table to be the weak cases):
+
+| Step | Sessions F1 | Perfect | Courier New | Horizontal lines only | With a faculty table |
+|---|---|---|---|---|---|
+| Round 1 structure, Microsoft's table detector | 0.757 | 23/150 | 0.43 | 0.43 | 0.62 |
+| Round 1 structure, fine-tuned table detector | 0.802 | 24/150 | 0.53 | 0.69 | 0.77 |
+| Round 2 structure, fine-tuned table detector | 0.860 | 35/150 | 0.72 | 0.74 | 0.87 |
+
+### 2 · Reading mail
+
+Trained on 3260 synthetic mails; tested on 2377 written from held-out templates, and on 35 real mails (hand-labelled, never trained on).
+
+| Model | Real mail accuracy | Real macro-F1 | Validation macro-F1 | Held-out synthetic macro-F1 |
+|---|---|---|---|---|
+| pathos rules | 45.7% | 0.219 | 0.498 | 0.473 |
+| pathos on device model | 25.7% | 0.242 | — | 0.397 |
+| local llm zero shot | 37.1% | 0.362 | 0.411 | 0.464 |
+| local llm few shot | 28.6% | 0.271 | 0.500 | 0.569 |
+| tfidf logreg | 74.3% | 0.634 | 0.953 | 0.987 |
+| distilbert | 94.3% | 0.852 | 1.000 | 0.972 |
+
+TF-IDF + DistilBERT ensemble: the weight chosen on validation mail was 0.0 on TF-IDF (DistilBERT alone did best). Validation mail (64, hand-written) guided error analysis, so its scores are optimistic; the real mail was never used to choose anything.
+
+Will the student act on it (synthetic decisions): tfidf logreg AUC 0.893, distilbert AUC 0.902
+
+Details, fields right on held-out mail: rules: date 91.1%, time 100.0%, place 33.5%, course 0.0%; distilbert tagger: date 99.9%, time 100.0%, place 95.4%, course 97.1%; local llm zero shot sample: date 87.8%, time 100.0%, place 84.6%, course 94.1%; distilbert tagger same sample: date 100.0%, time 100.0%, place 92.3%, course 88.2%
+
+Active learning, macro-F1 after 100 labels: uncertainty 0.860 vs random 0.767; after 200: 0.977 vs 0.915.
+
+### 3 · Getting there
+
+Journey time — your real trips (117 from PathOS): 117 trips, walk-forward over 1 weeks.
+
+| Model | MAE (min) | Within ±5 min | Bias (min) |
+|---|---|---|---|
+| planner | 3.16 | 91% | +1.04 |
+| pathos rule | 3.45 | 91% | +1.33 |
+| ridge | 2.91 | 82% | -0.68 |
+| random forest | 2.38 | 100% | -0.12 |
+| lightgbm, all features | 3.25 | 73% | +1.49 |
+| lightgbm, features chosen on earlier weeks | 2.79 | 91% | +0.41 |
+
+P90: quantile LightGBM covers 73% of trips; the conformal P90 100% (target 90%; road 100%) with a mean margin of 15.8 min. Ablations (LightGBM MAE, for reference; the reported model chooses its features on earlier weeks only): all features 3.25, without weather 2.86, without calendar 3.10, without route history 2.79, planned time only 2.26.
+
+Fares — 37 receipts: tariff only ₹42.0, pathos rule ₹11.3, ridge ₹14.2, lightgbm ₹15.6, rule corrected ₹13.1 mean absolute error.
+
+Late arrival — 50 mornings forecast, 26% late: Brier score base rate 0.216, two step 0.159, direct 0.167 (lower is better).
+
+Mid-trip time left — 17 leg boundaries: planner 25.9 min MAE, model 25.1 min, P90 coverage 100%.
+
+At scale — NYC taxi 2025-01, 105,483 test trips: MAE planner 7.18, neighbour baseline 3.97, LightGBM 2.70 min; conformal P90 coverage 85%.
+
+## Layout
+
+```
+src/ontime/
+  data/        PathOS import (pathos.py), phone copy (device.py), transit data, weather
+  timetable/   synth, preprocess, tatr (fine-tuning), ocr, grid, parse, reader, evaluate, pipeline
+  mail/        synth, data, rules (PathOS's), dates, classify, extract, llm, active, pipeline
+  travel/      planner, simulate, features, journey, fares, late, options, midtrip, nyc
+  mail/inbox.py  the student's mailbox: IMAP read-only, .mbox/.eml, PathOS's export
+  plan/        weekly.py — my week: the three acting on each other
+  ui/          the demo's look, from PathOS: its palette file (read at run time), tiles, rows, glyphs
+  cli.py, demo.py, sources.py, state.py (saved schedule and inbox), tracking.py
+tools/swift/   PathOS's timetable reader as a command-line tool; Apple's date detector
+configs/       emission factors (with sources)
+tests/         pytest
+reports/       RESULTS.md, metrics, figures and run logs
+docs/          synopsis; review-1/ slides and weekly report (with PDFs); templates/ from the course
+```
+
+Not in the repository: the student's data (the PathOS backup, mail, the real timetable photo and the
+labels made from them), the trained models and the experiment-tracking files. They stay on the
+student's computer; synthetic data and models are rebuilt by the pipeline (`dvc repro`).
+
+## References
+
+1. H. Wang, Y.-H. Kuo, D. Kifer, Z. Li, "A simple baseline for travel time estimation using large-scale trip data," ACM SIGSPATIAL, 2016.
+2. B. Smock, R. Pesala, R. Abraham, "PubTables-1M: Towards comprehensive table extraction from unstructured documents," CVPR, 2022.
+3. N. Carion et al., "End-to-end object detection with transformers," ECCV, 2020.
+4. A. Gupta, A. Vedaldi, A. Zisserman, "Synthetic data for text localisation in natural images," CVPR, 2016.
+5. M. Sahami, S. Dumais, D. Heckerman, E. Horvitz, "A Bayesian approach to filtering junk e-mail," AAAI Workshop on Learning for Text Categorization, 1998.
+6. J. Devlin, M.-W. Chang, K. Lee, K. Toutanova, "BERT," NAACL-HLT, 2019; V. Sanh et al., "DistilBERT," arXiv:1910.01108, 2019.
+7. B. Settles, "Active learning literature survey," University of Wisconsin–Madison, 2009.
+8. G. Ke et al., "LightGBM," NIPS, 2017; T. Chen, C. Guestrin, "XGBoost," KDD, 2016.
+9. Y. Romano, E. Patterson, E. Candès, "Conformalized quantile regression," NeurIPS, 2019.
+10. R. F. Barber, E. J. Candès, A. Ramdas, R. J. Tibshirani, "Conformal prediction beyond exchangeability," Annals of Statistics, 2023.
+11. G. W. Brier, "Verification of forecasts expressed in terms of probability," Monthly Weather Review, 1950.
+12. S. M. Lundberg, S.-I. Lee, "A unified approach to interpreting model predictions," NIPS, 2017.
+13. India GHG Program, "India Specific Road Transport Emission Factors," v1.0, 2015.
+14. TomTom Traffic Index 2025: Bengaluru.
+15. H. Papadopoulos, V. Vovk, A. Gammerman, "Normalized nonconformity measures for regression conformal prediction," AIA, 2008.
+16. J. Lei, M. G'Sell, A. Rinaldo, R. J. Tibshirani, L. Wasserman, "Distribution-free predictive inference for regression," JASA, 2018.
+17. Qwen Team, "Qwen2.5 technical report," arXiv:2412.15115, 2024.

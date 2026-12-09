@@ -1,0 +1,24 @@
+{
+  "month": "2025-01",
+  "train_trips": 194517,
+  "test_trips": 105483,
+  "scores": {
+    "planned": {
+      "mae_min": 7.1751470894813725,
+      "mape_pct": 36.68813292675143,
+      "within_5min_pct": 71.16502185186239
+    },
+    "neighbour": {
+      "mae_min": 3.972302339502941,
+      "mape_pct": 28.985036262916875,
+      "within_5min_pct": 77.07687494667387
+    },
+    "lightgbm": {
+      "mae_min": 2.697937523299949,
+      "mape_pct": 18.660472476867245,
+      "within_5min_pct": 86.5163106851341
+    }
+  },
+  "p90_coverage_pct": 84.90941668325702,
+  "p90_coverage_rain_pct": 86.84004181913225
+}

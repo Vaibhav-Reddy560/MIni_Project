@@ -1,0 +1,52 @@
+# The pipeline, stage by stage: `dvc repro` reruns only what changed. Personal data stays local
+# (see .gitignore); DVC tracks what each stage depends on and produces.
+stages:
+  simulate:
+    cmd: .venv/bin/ontime simulate
+    deps:
+      - src/ontime/travel/simulate.py
+      - src/ontime/travel/planner.py
+    outs:
+      - data/interim/simulated
+  travel:
+    cmd: .venv/bin/ontime travel --nyc
+    deps:
+      - src/ontime/travel
+      - data/interim/simulated
+      - configs/emissions.yaml
+    outs:
+      - models/travel
+    metrics:
+      - reports/metrics/travel_journey.json:
+          cache: false
+      - reports/metrics/travel_fares.json:
+          cache: false
+      - reports/metrics/travel_late.json:
+          cache: false
+      - reports/metrics/travel_midtrip.json:
+          cache: false
+      - reports/metrics/travel_nyc.json:
+          cache: false
+  mail:
+    cmd: .venv/bin/ontime mail
+    deps:
+      - src/ontime/mail
+      - labels/mail_kinds.csv
+      - labels/mail_validation.csv
+    outs:
+      - models/mail
+    metrics:
+      - reports/metrics/mail.json:
+          cache: false
+  timetable:
+    cmd: .venv/bin/ontime timetable
+    deps:
+      - src/ontime/timetable
+    outs:
+      - models/timetable
+      - data/processed/timetable
+    metrics:
+      - reports/metrics/timetable.json:
+          cache: false
+      - reports/metrics/timetable_ablation.json:
+          cache: false

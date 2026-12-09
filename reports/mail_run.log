@@ -1,0 +1,48 @@
+W1125 22:08:06.333000 14985 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+/Volumes/Extra Storage/Projects/Will I Be On Time/src/ontime/mail/classify.py:157: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  total += float(loss)
+  fine-tuning DistilBERT (two heads)…
+    epoch 1/4: loss 0.8824 (24s)
+    epoch 2/4: loss 0.2816 (25s)
+    epoch 3/4: loss 0.2536 (25s)
+    epoch 4/4: loss 0.2331 (25s)
+  training the detail extractor…
+    epoch 1/3: loss 0.4105 (13s)
+    epoch 2/3: loss 0.0032 (12s)
+    epoch 3/3: loss 0.0011 (12s)
+  asking a local LLM (Qwen/Qwen2.5-1.5B-Instruct)…
+  active-learning curve…
+Reading mail — synthetic train 3260, held-out test 2377; real mail 35 (35 hand-labelled, 0 decided)
+  kind, synthetic_heldout:
+    pathos_rules             accuracy 0.574  macro-F1 0.473  ignore recall 0.96
+    pathos_on_device_model   accuracy 0.419  macro-F1 0.397  ignore recall 0.00
+    tfidf_logreg             accuracy 0.990  macro-F1 0.987  ignore recall 1.00
+    distilbert               accuracy 0.974  macro-F1 0.972  ignore recall 0.98
+    ensemble                 accuracy 0.974  macro-F1 0.972  ignore recall 0.98
+  kind, validation:
+    pathos_rules             accuracy 0.547  macro-F1 0.498  ignore recall 0.83
+    tfidf_logreg             accuracy 0.953  macro-F1 0.953  ignore recall 1.00
+    distilbert               accuracy 1.000  macro-F1 1.000  ignore recall 1.00
+    ensemble                 accuracy 1.000  macro-F1 1.000  ignore recall 1.00
+    local_llm_zero_shot      accuracy 0.438  macro-F1 0.411  ignore recall 0.42  0.11 s/mail
+  kind, real:
+    pathos_rules             accuracy 0.457  macro-F1 0.219  ignore recall 0.71
+    pathos_on_device_model   accuracy 0.257  macro-F1 0.242  ignore recall 0.00
+    tfidf_logreg             accuracy 0.743  macro-F1 0.634  ignore recall 0.81
+    distilbert               accuracy 0.943  macro-F1 0.852  ignore recall 1.00
+    ensemble                 accuracy 0.943  macro-F1 0.852  ignore recall 1.00
+    local_llm_zero_shot      accuracy 0.371  macro-F1 0.362  ignore recall 0.29  0.10 s/mail
+  kind, synthetic_heldout_sample:
+    local_llm_zero_shot      accuracy 0.473  macro-F1 0.464  ignore recall 0.43  0.11 s/mail
+    distilbert               accuracy 0.960  macro-F1 0.956  ignore recall 0.98
+  act, synthetic_heldout: tfidf_logreg   AUC 0.893  precision@k 0.739
+  act, synthetic_heldout: distilbert     AUC 0.902  precision@k 0.741
+  extraction span F1: {'DATE': 0.963, 'TIME': 1.0, 'PLACE': 0.958, 'COURSE': 0.959, 'ALL': 0.968}
+  fields, rules                          {'date': 0.911, 'time': 1.0, 'place': 0.335, 'course': 0.0}
+  fields, distilbert_tagger              {'date': 0.999, 'time': 1.0, 'place': 0.954, 'course': 0.971}
+  fields, local_llm_zero_shot_sample     {'date': 0.878, 'time': 1.0, 'place': 0.846, 'course': 0.941}
+  fields, distilbert_tagger_same_sample  {'date': 1.0, 'time': 1.0, 'place': 0.923, 'course': 0.882}
+  active learning (random): {'20': 0.439, '40': 0.536, '60': 0.738, '80': 0.752, '100': 0.767, '120': 0.814, '140': 0.854, '160': 0.899, '180': 0.906, '200': 0.915, '220': 0.928, '240': 0.941, '260': 0.938}
+  active learning (uncertainty): {'20': 0.482, '40': 0.703, '60': 0.774, '80': 0.853, '100': 0.86, '120': 0.899, '140': 0.941, '160': 0.968, '180': 0.972, '200': 0.977, '220': 0.987, '240': 0.994, '260': 0.991}
+MAIL DONE
