@@ -303,6 +303,31 @@ def explain(model: JourneyModel, frame: pd.DataFrame, top: int = 12) -> dict:
     return {"mean_abs_shap": importance.head(top).round(4).to_dict(), "figure": str(path)}
 
 
+def compare(predictions: pd.DataFrame, model: str = "lightgbm", against: tuple[str, ...] = ("planner", "pathos_rule", "random_forest"),
+            n_boot: int = 10000, seed: int = config.SEED) -> dict[str, dict[str, float]]:
+    """Is the model really better than each other method on the same tested trips? The paired difference
+    in absolute error (model minus other; below zero means the model is better), a 95% bootstrap interval
+    for its mean, and the Wilcoxon signed-rank test. Trips in one week are not fully independent, so read
+    the interval as a guide, not a proof."""
+    from scipy.stats import wilcoxon
+
+    rng = np.random.default_rng(seed)
+    actual = predictions["actual_minutes"].to_numpy()
+    mine = np.abs(predictions[model].to_numpy() - actual)
+    results = {}
+    for other in against:
+        if other not in predictions:
+            continue
+        diff = mine - np.abs(predictions[other].to_numpy() - actual)
+        means = diff[rng.integers(0, len(diff), (n_boot, len(diff)))].mean(axis=1)
+        low, high = np.percentile(means, [2.5, 97.5])
+        p = float(wilcoxon(diff).pvalue) if np.any(diff != 0) else 1.0
+        results[other] = {"mean_diff_min": float(diff.mean()), "ci95_low": float(low), "ci95_high": float(high),
+                          "wilcoxon_p": p, "better_on_pct": float(np.mean(diff < 0) * 100),
+                          "significant": bool(high < 0 and p < 0.05)}
+    return results
+
+
 def run(frame: pd.DataFrame, source: str, seed: int = config.SEED) -> dict:
     """Evaluates the ladder, fits the final model, explains it, and records everything."""
     config.seed_everything(seed)
@@ -311,6 +336,7 @@ def run(frame: pd.DataFrame, source: str, seed: int = config.SEED) -> dict:
     columns = [c for c in columns if c in predictions]
     results = {"source": source, "trips": int(len(frame)), "tested_trips": int(len(predictions)),
                "weeks_tested": int(predictions["week"].nunique()), "scores": score(predictions, columns)}
+    results["compared_with_lightgbm"] = compare(predictions, seed=seed)
     if "features_chosen" in predictions:
         results["features_chosen_by_week"] = {int(k): v for k, v in predictions.groupby("week")["features_chosen"].first().items()}
     results["ablation_mae_min"] = ablations(frame, seed)
@@ -330,6 +356,8 @@ def run(frame: pd.DataFrame, source: str, seed: int = config.SEED) -> dict:
         tracker.artifact(results["explanation"]["figure"])
         tracker.artifact(path)
     tracking.save_metrics("travel_journey", results)
+    if "simulated" in source:       # kept apart too, so a later run on real trips doesn't replace it
+        tracking.save_metrics("travel_journey_simulated", results)
     return results
 
 
@@ -342,5 +370,8 @@ def print_summary(results: dict) -> None:
                   f"within ±5 min {values['within_5min_pct']:5.1f}%  bias {values['bias_min']:+5.2f}")
         else:
             print(f"  {name:14s} P90 coverage {values['coverage_pct']:5.1f}%")
+    for other, c in results.get("compared_with_lightgbm", {}).items():
+        print(f"  LightGBM vs {other:14s} {c['mean_diff_min']:+5.2f} min per trip, 95% CI [{c['ci95_low']:+.2f}, "
+              f"{c['ci95_high']:+.2f}], Wilcoxon p {c['wilcoxon_p']:.3f}{'  (significant)' if c['significant'] else ''}")
     print("  ablations (LightGBM MAE):", json.dumps({k: round(v, 2) for k, v in results["ablation_mae_min"].items()}))
     print("  top SHAP features:", list(results["explanation"]["mean_abs_shap"])[:6])

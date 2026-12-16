@@ -5,6 +5,8 @@
     ontime simulate                    a simulated semester, for when real data is short
     ontime travel [--nyc]              module 3: journey time, fares, late arrival, mid-trip (+ NYC check)
     ontime mail [--no-llm]             module 2: kind, act, details, local-LLM comparison, active learning
+    ontime mail --evaluate             score the saved mail models on the real-mail labels again
+    ontime label-mail [--n 100]        label real mail yourself, for the real-mail test
     ontime timetable [--epochs N]      module 1: draw data, fine-tune, compare readers
     ontime read-timetable IMAGE [--save]   sessions from a timetable photo (--save: my weekly schedule)
     ontime connect-mail ADDRESS        add a mailbox (college or personal), read-only; app password in the Keychain
@@ -89,7 +91,16 @@ def cmd_travel(args):
 def cmd_mail(args):
     from .mail import pipeline
 
+    if args.evaluate:
+        pipeline.print_summary(pipeline.evaluate(sources.for_mail(), use_llm=not args.no_llm))
+        return
     pipeline.print_summary(pipeline.run(sources.for_mail(), n_synthetic=args.n, bert_epochs=args.epochs, use_llm=not args.no_llm))
+
+
+def cmd_label_mail(args):
+    from .mail import label
+
+    label.run(sources.for_mail(), n=args.n)
 
 
 def cmd_timetable(args):
@@ -226,7 +237,7 @@ def cmd_inbox(args):
     for _, row in frame[frame["kind_pred"].isin(["event", "task"])].sort_values("received_at", ascending=False).head(25).iterrows():
         when = f"{pd.Timestamp(row['when']):%a %d %b %H:%M}" if row["when"] is not None and not pd.isna(row["when"]) else "no date"
         box = inbox.label(row.get("account"))
-        print(f"  {box:8s} {row['kind_pred']:6s} {when:16s} {row['subject'][:64]}" + (f"  @ {row['place']}" if row.get("place") else ""))
+        print(f"  {box:8s} {row['kind_pred']:6s} {when:16s} {row['subject'][:64]}" + (f"  @ {row['place']}" if isinstance(row.get("place"), str) and row["place"] else ""))
 
 
 def cmd_demo(args):
@@ -265,7 +276,11 @@ def main(argv=None):
     p = sub.add_parser("travel"); p.add_argument("--source", choices=["auto", "real", "simulated"], default="auto")
     p.add_argument("--nyc", action="store_true"); p.add_argument("--nyc-month", default="2025-01"); p.set_defaults(fn=cmd_travel)
     p = sub.add_parser("mail"); p.add_argument("--n", type=int, default=6000); p.add_argument("--epochs", type=int, default=4)
-    p.add_argument("--no-llm", action="store_true"); p.set_defaults(fn=cmd_mail)
+    p.add_argument("--no-llm", action="store_true")
+    p.add_argument("--evaluate", action="store_true", help="score the saved models on the real mail again, no retraining")
+    p.set_defaults(fn=cmd_mail)
+    p = sub.add_parser("label-mail", help="label real mail yourself, for the real-mail test")
+    p.add_argument("--n", type=int, default=100); p.set_defaults(fn=cmd_label_mail)
     p = sub.add_parser("timetable"); p.add_argument("--n", type=int, default=2500); p.add_argument("--test", type=int, default=150)
     p.add_argument("--epochs", type=int, default=6); p.add_argument("--engine", default="auto")
     p.add_argument("--keep-data", action="store_true"); p.add_argument("--no-retrain", action="store_true")

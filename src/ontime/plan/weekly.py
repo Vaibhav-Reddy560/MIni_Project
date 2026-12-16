@@ -318,7 +318,7 @@ def build(sessions: list[dict], mails: pd.DataFrame | None, ctx: options.Context
             mail, when = e["mail"], e["when"]
             clash = [s["subject"] for s in on if e["has_time"] and at(day, s["start"]) < when + pd.Timedelta(minutes=EVENT_MINUTES)
                      and when < at(day, s["end"])]
-            place = e["place"]
+            place = e["place"] if isinstance(e["place"], str) and e["place"] else None     # NaN when read back from a table
             point = locate(place, college[:2], saved_places) if e["has_time"] else None
             note = None
             if clash:

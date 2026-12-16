@@ -55,3 +55,54 @@ def test_snap_widens_a_tag_to_whole_words():
     text = "Join us at CSE Seminar Hall tomorrow"
     a = text.index("nar Hall")
     assert extract.snap(text, [(a, a + 8, "PLACE")]) == [(text.index("Seminar"), text.index(" tomorrow"), "PLACE")]
+
+
+def _labels_file(tmp_path, rows):
+    import pandas as pd
+    path = tmp_path / "mail_kinds.csv"
+    pd.DataFrame(rows, columns=["messageID", "kind", "labeller", "note"]).to_csv(path, index=False)
+    return path
+
+
+def test_the_students_label_wins_over_a_draft(tmp_path):
+    from ontime.mail import data
+    path = _labels_file(tmp_path, [["a", "ignore", "draft", ""], ["a", "event", "student", ""], ["b", "task", "draft", ""]])
+    got = data.labels(path).set_index("messageID")
+    assert got.loc["a", "kind"] == "event" and got.loc["a", "labeller"] == "student"
+    assert got.loc["b", "labeller"] == "draft"
+
+
+def test_real_sets_use_drafts_until_the_student_has_labelled_enough():
+    import pandas as pd
+    from ontime.mail import data, pipeline
+    n = pipeline.MIN_CONFIRMED
+    real = pd.DataFrame({"kind": ["event"] * (n + 5), "kind_by": [data.STUDENT] * (n - 1) + ["draft"] * 6,
+                         "act": [1.0, 0.0] + [float("nan")] * (n + 3)})
+    chosen, decided, summary = pipeline.real_sets(real)
+    assert len(chosen) == n + 5 and summary["labels"].startswith("drafts")
+    assert summary["added"] == 1 and summary["dismissed"] == 1 and len(decided) == 2
+    real.loc[real.index[-1], "kind_by"] = data.STUDENT
+    chosen, _, summary = pipeline.real_sets(real)
+    assert len(chosen) == n and summary["labels"] == "the student's own"
+
+
+def test_label_queue_puts_drafts_first_and_leaves_out_what_is_done():
+    import pandas as pd
+    from ontime.mail import data, label
+    real = pd.DataFrame({"id": list("abcdef"), "kind": ["task", "event", None, None, None, None],
+                         "kind_by": ["draft", data.STUDENT, None, None, None, None],
+                         "received_at": pd.date_range("2026-10-01", periods=6, freq="D")})
+    todo = label.queue(real, n=3)
+    assert todo["id"].iloc[0] == "a" and "b" not in set(todo["id"]) and len(todo) == 3
+
+
+def test_saving_a_label_replaces_the_students_earlier_answer(tmp_path):
+    import pandas as pd
+    from ontime.mail import data, label
+    path = _labels_file(tmp_path, [["a", "ignore", "draft", ""]])
+    label._save(path, "a", "task")
+    label._save(path, "a", "event")
+    frame = pd.read_csv(path, dtype=str)
+    assert len(frame) == 2 and data.labels(path).set_index("messageID").loc["a", "kind"] == "event"
+    label._save(path, "a", None)
+    assert data.labels(path).set_index("messageID").loc["a", "labeller"] == "draft"

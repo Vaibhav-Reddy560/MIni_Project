@@ -70,7 +70,7 @@ def college_days(export: PathOSExport, hourly: pd.DataFrame | None = None) -> pd
                      "lead_minutes": (start - departure).total_seconds() / 60,
                      "travel_minutes": (arrived - departure).total_seconds() / 60,
                      "late": int(arrived > start), "late_minutes": (arrived - start).total_seconds() / 60,
-                     "weekday": pd.Timestamp(day).dayofweek, "first_minute": int(first_by_weekday[swift_weekday]),
+                     "weekday": pd.Timestamp(day).day_of_week, "first_minute": int(first_by_weekday[swift_weekday]),
                      "exam_week": int(day in exams)})
     frame = pd.DataFrame(rows).sort_values("day").reset_index(drop=True)
     if hourly is None:
@@ -232,6 +232,11 @@ def calibration(predictions: pd.DataFrame, column: str, bins: int = 5) -> list[d
     return table
 
 
+# Below these, a score (an AUC from seven forecast days, say) would only be noise.
+MIN_COLLEGE_DAYS = 40
+MIN_TESTED_DAYS = 20
+
+
 def run(export: PathOSExport, journeys: pd.DataFrame, source: str, seed: int = config.SEED) -> dict:
     places = export.places
     home = places[places["kindRaw"] == "home"].iloc[0]
@@ -239,8 +244,11 @@ def run(export: PathOSExport, journeys: pd.DataFrame, source: str, seed: int = c
     origin = (float(home["latitude"]), float(home["longitude"]), "Home")
     destination = (float(college["latitude"]), float(college["longitude"]), "College")
     days = college_days(export)
+    if len(days) < MIN_COLLEGE_DAYS:
+        raise ValueError(f"{len(days)} college mornings with a departure and an arrival: at least {MIN_COLLEGE_DAYS} "
+                         "are needed before a test of late arrivals means anything.")
     predictions = walk_forward(days, journeys, export, origin, destination, seed=seed)
-    if not len(predictions) or "late" not in predictions:
+    if len(predictions) < MIN_TESTED_DAYS or "late" not in predictions:
         raise ValueError(f"{len(days)} college mornings with a departure and an arrival: not enough yet to learn "
                          "from some weeks and test on later ones (about five weeks are needed).")
     results = {"source": source, "college_days": int(len(days)), "tested_days": int(len(predictions)),

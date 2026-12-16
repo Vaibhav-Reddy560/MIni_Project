@@ -3,10 +3,15 @@
 Two test sets, always reported separately:
 
 * **synthetic held-out** — synthetic mail written from templates the models never trained on;
-* **real** — mail from the PathOS export with hand-labelled kinds (labels/mail_kinds.csv), never
-  used for training. Its add/dismiss decisions train the "act" head once the export has them.
+* **real** — mail from the PathOS export with labelled kinds (labels/mail_kinds.csv), never used
+  for training. Labels the student gave with `ontime label-mail` are used when there are at least
+  MIN_CONFIRMED of them; until then the draft labels are used and the results say so. The student's
+  add/dismiss decisions in PathOS join the "act" head's training only once there are MIN_ACT_EACH of
+  each; until then they are only a test.
 """
 from __future__ import annotations
+
+import json
 
 import numpy as np
 import pandas as pd
@@ -33,7 +38,30 @@ def act_scores(gold: pd.Series, proba: pd.Series) -> dict | None:
         return None
     y, p = gold[keep].astype(int), proba[keep]
     top = p.sort_values(ascending=False).index[: max(1, int(y.sum()))]
-    return {"n": int(keep.sum()), "roc_auc": float(roc_auc_score(y, p)), "precision_at_k": float(y.loc[top].mean())}
+    return {"n": int(keep.sum()), "positives": int(y.sum()), "roc_auc": float(roc_auc_score(y, p)),
+            "precision_at_k": float(y.loc[top].mean())}
+
+
+MIN_CONFIRMED = 30      # real mails labelled by the student before their labels replace the drafts as the test
+MIN_ACT_EACH = 20       # added and dismissed decisions each, before real decisions are worth training on
+
+
+def real_sets(real: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """The real mail's two tests: kinds (the student's labels once there are enough, else the drafts,
+    said so) and add/dismiss decisions. Neither is trained on unless the decisions are plentiful."""
+    if not len(real):
+        return real, real, {"mails": 0, "labelled": 0, "labels": "none", "decided": 0}
+    labelled = real[real["kind"].notna()]
+    confirmed = labelled[labelled["kind_by"] == data.STUDENT]
+    use_confirmed = len(confirmed) >= MIN_CONFIRMED
+    chosen = confirmed if use_confirmed else labelled
+    decided = real[real["act"].notna()]
+    added = int(decided["act"].sum())
+    summary = {"mails": int(len(real)), "labelled": int(len(chosen)),
+               "labels": "the student's own" if use_confirmed else "drafts not yet checked by the student",
+               "confirmed_by_student": int(len(confirmed)), "drafts": int(len(labelled) - len(confirmed)),
+               "decided": int(len(decided)), "added": added, "dismissed": int(len(decided) - added)}
+    return chosen, decided, summary
 
 
 def run(export: PathOSExport | None, n_synthetic: int = 6000, bert_epochs: int = 4, use_llm: bool = True,
@@ -42,18 +70,17 @@ def run(export: PathOSExport | None, n_synthetic: int = 6000, bert_epochs: int =
     syn = data.from_synthetic(n_synthetic, seed=seed)
     train, val, test = data.synthetic_split(syn)
     real = data.from_export(export) if export is not None else pd.DataFrame()
-    real_labelled = real[real["kind"].notna()] if len(real) else real
-    real_decided = real[real["act"].notna()] if len(real) else real
-    # Real decisions, where there are enough, join the training set for the act head (time-ordered).
-    if len(real_decided) >= 40:
+    real_labelled, real_decided, real_summary = real_sets(real)
+    # Real add/dismiss decisions join the act head's training (time-ordered, earliest 70%) only when both
+    # answers are plentiful; a real mail's kind label never enters training, so the kind test stays clean.
+    if real_summary["added"] >= MIN_ACT_EACH and real_summary["dismissed"] >= MIN_ACT_EACH:
         cut = int(len(real_decided) * 0.7)
-        train = pd.concat([train, real_decided.iloc[:cut].assign(kind=real_decided["kind"].iloc[:cut])], ignore_index=True)
+        train = pd.concat([train, real_decided.iloc[:cut].assign(kind=np.nan)], ignore_index=True)
         real_act_test = real_decided.iloc[cut:]
     else:
-        real_act_test = pd.DataFrame()
+        real_act_test = real_decided          # too few to learn from: every decision is a test
 
-    results = {"synthetic": {"train": int(len(train)), "test": int(len(test))},
-               "real": {"mails": int(len(real)), "labelled": int(len(real_labelled)), "decided": int(len(real_decided))},
+    results = {"synthetic": {"train": int(len(train)), "test": int(len(test))}, "real": real_summary,
                "kind": {}, "act": {}, "extraction": {}}
     val = data.validation()
     sets = {"synthetic_heldout": test, "validation": val, "real": real_labelled}
@@ -165,9 +192,47 @@ def run(export: PathOSExport | None, n_synthetic: int = 6000, bert_epochs: int =
     return results
 
 
+def evaluate(export: PathOSExport, use_llm: bool = False) -> dict:
+    """Scores the saved models on the real mail again — after the student labels more of it, or PathOS
+    records more add/dismiss decisions — without retraining; the synthetic results stand as they were."""
+    path = config.METRICS / "mail.json"
+    results = json.loads(path.read_text())
+    real = data.from_export(export)
+    real_labelled, real_decided, results["real"] = real_sets(real)
+    ensemble = classify.Ensemble.load()
+    tfidf, bert = ensemble.tfidf, ensemble.bert
+    scores = {}
+    if len(real_labelled):
+        scores["pathos_rules"] = kind_scores(real_labelled["kind"], rules.classify(real_labelled))
+        if real_labelled["app_kind"].notna().any():
+            scores["pathos_on_device_model"] = kind_scores(real_labelled["kind"], real_labelled["app_kind"])
+        scores["tfidf_logreg"] = kind_scores(real_labelled["kind"], tfidf.predict(real_labelled)["kind_pred"])
+        scores["distilbert"] = kind_scores(real_labelled["kind"], bert.predict(real_labelled)["kind_pred"])
+        scores["ensemble"] = kind_scores(real_labelled["kind"], ensemble.predict(real_labelled)["kind_pred"])
+        if use_llm:
+            try:
+                model = llm.LocalLLM()
+                examples = llm.shots(data.from_synthetic(3000, seed=config.SEED), seed=config.SEED)
+                for label, shown in (("local_llm_zero_shot", None), ("local_llm_few_shot", examples)):
+                    pred = model.kinds(real_labelled, shown)
+                    scores[label] = kind_scores(real_labelled["kind"], pred["kind_pred"])
+                    scores[label].update(well_formed_pct=float(pred["well_formed"].mean() * 100),
+                                         seconds_per_mail=llm.seconds_per_mail(pred))
+            except Exception as error:
+                results["local_llm_error"] = str(error)
+    results["kind"]["real"] = scores
+    if len(real_decided):
+        results["act"]["real"] = {"tfidf_logreg": act_scores(real_decided["act"], tfidf.predict(real_decided)["p_act"]),
+                                  "distilbert": act_scores(real_decided["act"], bert.predict(real_decided)["p_act"])}
+    tracking.save_metrics("mail", results)
+    return results
+
+
 def print_summary(results: dict) -> None:
+    r = results["real"]
     print(f"Reading mail — synthetic train {results['synthetic']['train']}, held-out test {results['synthetic']['test']}; "
-          f"real mail {results['real']['mails']} ({results['real']['labelled']} hand-labelled, {results['real']['decided']} decided)")
+          f"real mail {r['mails']} ({r['labelled']} labelled — {r.get('labels', 'hand-labelled')}; "
+          f"{r['decided']} add/dismiss decisions, {r.get('added', '?')} added)")
     for test_name, models in results["kind"].items():
         print(f"  kind, {test_name}:")
         for name, v in models.items():

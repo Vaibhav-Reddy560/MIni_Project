@@ -85,10 +85,15 @@ def timetable_section(m: dict) -> list[str]:
     return out
 
 
+def _p(p: float) -> str:
+    return "< 0.001" if p < 0.001 else f"{p:.3f}"
+
+
 def mail_section(m: dict) -> list[str]:
     out = ["### 2 · Reading mail\n",
            f"Trained on {m['synthetic']['train']} synthetic mails; tested on {m['synthetic']['test']} written from held-out "
-           f"templates, and on {m['real']['labelled']} real mails (hand-labelled, never trained on).\n",
+           f"templates, and on {m['real']['labelled']} real mails (never trained on; labels: "
+           f"{m['real'].get('labels', 'hand-labelled')}).\n",
            "| Model | Real mail accuracy | Real macro-F1 | Validation macro-F1 | Held-out synthetic macro-F1 |", "|---|---|---|---|---|"]
     real, syn, val = m["kind"].get("real", {}), m["kind"].get("synthetic_heldout", {}), m["kind"].get("validation", {})
     for name in ("pathos_rules", "pathos_on_device_model", "local_llm_zero_shot", "local_llm_few_shot", "tfidf_logreg",
@@ -109,6 +114,13 @@ def mail_section(m: dict) -> list[str]:
     if act:
         out.append("\nWill the student act on it (synthetic decisions): " + ", ".join(
             f"{k.replace('_', ' ')} AUC {v['roc_auc']:.3f}" for k, v in act.items() if v))
+    act_real = {k: v for k, v in m["act"].get("real", {}).items() if v}
+    if act_real:
+        any_v = next(iter(act_real.values()))
+        out.append(f"\nOn the student's own add/dismiss decisions in PathOS ({any_v['n']} mails, only "
+                   f"{any_v.get('positives', m['real'].get('added', '?'))} added): " + ", ".join(
+                       f"{k.replace('_', ' ')} AUC {v['roc_auc']:.3f}" for k, v in act_real.items())
+                   + ". Too few added mails to rely on yet.")
     f = m["extraction"]["fields"]
     out.append("\nDetails, fields right on held-out mail: " + "; ".join(
         f"{name.replace('_', ' ')}: " + ", ".join(f"{k} {_pct(v)}" for k, v in values.items())
@@ -132,6 +144,14 @@ def travel_section(j, f, late, mid, nyc) -> list[str]:
             v = j["scores"][name]
             name = {"lightgbm": "lightgbm, features chosen on earlier weeks", "lightgbm_all_features": "lightgbm, all features"}.get(name, name)
             out.append(f"| {name.replace('_', ' ')} | {v['mae_min']:.2f} | {v['within_5min_pct']:.0f}% | {v['bias_min']:+.2f} |")
+        cmp = j.get("compared_with_lightgbm", {})
+        if cmp:
+            out.append("\nIs LightGBM really better? Paired over the same tested trips (difference in absolute error, "
+                       "below zero means LightGBM is better; 95% bootstrap interval; Wilcoxon signed-rank p):\n")
+            out += ["| Compared with | Mean difference (min) | 95% interval | p | LightGBM closer on |", "|---|---|---|---|---|"]
+            for other, c in cmp.items():
+                out.append(f"| {other.replace('_', ' ')} | {c['mean_diff_min']:+.2f} | [{c['ci95_low']:+.2f}, {c['ci95_high']:+.2f}] | "
+                           f"{_p(c['wilcoxon_p'])} | {c['better_on_pct']:.0f}% of trips |")
         p90 = j["scores"]["p90"]
         by_mode = ", ".join(f"{k.split('_')[1]} {v:.0f}%" for k, v in p90.items()
                             if k.startswith("coverage_") and k not in ("coverage_pct", "coverage_rain_pct", "coverage_dry_pct"))
@@ -139,16 +159,26 @@ def travel_section(j, f, late, mid, nyc) -> list[str]:
                    f"{p90['coverage_pct']:.0f}% (target 90%; {by_mode}) with a mean margin of {p90['mean_margin_min']:.1f} min. "
                    "Ablations (LightGBM MAE, for reference; the reported model chooses its features on earlier weeks only): "
                    + ", ".join(f"{k} {v:.2f}" for k, v in j["ablation_mae_min"].items()) + ".")
+    sim = _load("travel_journey_simulated")
+    if j and sim and sim.get("source") != j.get("source") and sim.get("compared_with_lightgbm"):
+        c, s = sim["compared_with_lightgbm"], sim["scores"]
+        out.append(f"\nOn the simulated semester ({sim['trips']} trips, {sim['tested_trips']} tested over {sim['weeks_tested']} weeks), "
+                   f"where rain and peak-hour delays are larger: planner {s['planner']['mae_min']:.2f}, PathOS's rule "
+                   f"{s['pathos_rule']['mae_min']:.2f}, random forest {s['random_forest']['mae_min']:.2f}, LightGBM "
+                   f"{s['lightgbm']['mae_min']:.2f} min MAE; LightGBM vs planner {c['planner']['mean_diff_min']:+.2f} min "
+                   f"[{c['planner']['ci95_low']:+.2f}, {c['planner']['ci95_high']:+.2f}], p {_p(c['planner']['wilcoxon_p'])}; "
+                   f"vs PathOS's rule {c['pathos_rule']['mean_diff_min']:+.2f} min, p {_p(c['pathos_rule']['wilcoxon_p'])}; "
+                   f"conformal P90 coverage {s['p90']['coverage_pct']:.0f}%.")
     if f:
         out.append(f"\nFares — {f['receipts']} receipts: " + ", ".join(
             f"{k.replace('_', ' ')} ₹{v['mae_rs']:.1f}" for k, v in f["scores"].items()) + " mean absolute error.")
     if late:
         s = late["scores"]
-        out.append(f"\nLate arrival — {late['tested_days']} mornings forecast, {s['late_rate_pct']:.0f}% late: Brier score "
+        out.append(f"\nLate arrival — {late['source']}, {late['tested_days']} mornings forecast, {s['late_rate_pct']:.0f}% late: Brier score "
                    + ", ".join(f"{k.replace('_', ' ')} {s[k]['brier']:.3f}" for k in ("base_rate", "two_step", "direct"))
                    + " (lower is better).")
     if mid and "mae_min" in mid:
-        out.append(f"\nMid-trip time left — {mid['boundaries']} leg boundaries: planner {mid['mae_min']['planner']:.1f} min MAE, "
+        out.append(f"\nMid-trip time left — {mid['source']}, {mid['boundaries']} leg boundaries: planner {mid['mae_min']['planner']:.1f} min MAE, "
                    f"model {mid['mae_min']['midtrip_p50']:.1f} min, P90 coverage {mid['p90_coverage_pct']:.0f}%.")
     if nyc:
         out.append(f"\nAt scale — NYC taxi {nyc['month']}, {nyc['test_trips']:,} test trips: MAE planner "

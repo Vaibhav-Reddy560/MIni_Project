@@ -1,36 +1,37 @@
 {
-  "source": "your real trips (117 from PathOS)",
-  "receipts": 37,
-  "tested": 12,
+  "source": "your real trips (168 from PathOS)",
+  "receipts": 59,
+  "tested": 34,
   "scores": {
     "tariff_only": {
-      "mae_rs": 41.99583333333333,
-      "mape_pct": 28.387208572181756,
-      "bias_rs": -41.99583333333333
+      "mae_rs": 40.576470588235296,
+      "mape_pct": 26.39384501328576,
+      "bias_rs": -40.576470588235296
     },
     "pathos_rule": {
-      "mae_rs": 11.290939304245091,
-      "mape_pct": 7.663506899161647,
-      "bias_rs": 1.2296788746323355
+      "mae_rs": 16.34693001988281,
+      "mape_pct": 10.850221149206982,
+      "bias_rs": -2.0454077196764557
     },
     "ridge": {
-      "mae_rs": 14.209547250045128,
-      "mape_pct": 9.016543079100929,
-      "bias_rs": -13.433282945256996
+      "mae_rs": 13.495739511725247,
+      "mape_pct": 8.354511256860228,
+      "bias_rs": -9.780266397740535
     },
     "lightgbm": {
-      "mae_rs": 15.595397620261819,
-      "mape_pct": 10.541525035824934,
-      "bias_rs": -11.481646326953092
+      "mae_rs": 15.339431810333538,
+      "mape_pct": 9.945989419733609,
+      "bias_rs": -9.100378742902478
     },
     "rule_corrected": {
-      "mae_rs": 13.065164094094788,
-      "mape_pct": 9.28932450175387,
-      "bias_rs": 5.525564140559552
+      "mae_rs": 15.595008296566796,
+      "mape_pct": 10.392127871119872,
+      "bias_rs": -1.1742782559865252
     }
   },
   "lightgbm_mae_by_vehicle": {
-    "auto": 15.6
+    "auto": 14.7,
+    "bikeTaxi": 35.5
   },
-  "used_for_planning": "pathos_rule"
+  "used_for_planning": "rule_corrected"
 }

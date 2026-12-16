@@ -29,7 +29,7 @@ def planned_leg_minutes(mode: str, km: float, when: pd.Timestamp) -> float:
         return km / planner.WALK_KMH * 60
     if mode == "metro":
         return km / planner.METRO_KMH * 60
-    return km / planner.road_kmh(when.hour, when.dayofweek) * 60
+    return km / planner.road_kmh(when.hour, when.day_of_week) * 60
 
 
 def legs_from(export: PathOSExport) -> pd.DataFrame:
@@ -141,6 +141,11 @@ def evaluate(legs: pd.DataFrame, seed: int = config.SEED) -> dict:
     }
 
 
+# Below this many leg boundaries a test can't tell the model from the planner; the model is still fitted
+# (the planner uses it) but the last test with enough boundaries is kept as the reported result.
+MIN_BOUNDARIES = 30
+
+
 def run(export: PathOSExport, source: str) -> dict:
     legs = legs_from(export)
     results = {"source": source, "legs": int(len(legs)), **evaluate(legs)}
@@ -150,6 +155,9 @@ def run(export: PathOSExport, source: str) -> dict:
     import joblib
 
     joblib.dump(model, path)
+    if results.get("boundaries", 0) < MIN_BOUNDARIES:
+        raise ValueError(f"fitted on {source}, but {results.get('boundaries', 0)} leg boundaries are too few to test "
+                         f"(at least {MIN_BOUNDARIES}); the last test's results are kept.")
     with tracking.run("getting-there", "mid-trip", {"source": source}) as tracker:
         if "mae_min" in results:
             tracker.metrics({f"mae.{k}": v for k, v in results["mae_min"].items()})

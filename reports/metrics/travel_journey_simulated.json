@@ -1,0 +1,143 @@
+{
+  "source": "simulated semester",
+  "trips": 144,
+  "tested_trips": 100,
+  "weeks_tested": 10,
+  "scores": {
+    "planner": {
+      "mae_min": 10.43,
+      "rmse_min": 13.836545811726277,
+      "mape_pct": 16.941670288793574,
+      "within_5min_pct": 33.0,
+      "bias_min": -9.09
+    },
+    "pathos_rule": {
+      "mae_min": 7.9,
+      "rmse_min": 10.187246929372037,
+      "mape_pct": 15.402025796945768,
+      "within_5min_pct": 48.0,
+      "bias_min": 1.66
+    },
+    "ridge": {
+      "mae_min": 8.484850911334707,
+      "rmse_min": 10.906147514988122,
+      "mape_pct": 15.657279446749897,
+      "within_5min_pct": 35.0,
+      "bias_min": 1.571975994727936
+    },
+    "random_forest": {
+      "mae_min": 6.7044840468080835,
+      "rmse_min": 9.227947919425787,
+      "mape_pct": 12.726345971624289,
+      "within_5min_pct": 54.0,
+      "bias_min": 1.4641532257792986
+    },
+    "lightgbm_all_features": {
+      "mae_min": 6.887207897111143,
+      "rmse_min": 9.11251424972664,
+      "mape_pct": 12.722192300859062,
+      "within_5min_pct": 50.0,
+      "bias_min": 0.04601612805493609
+    },
+    "lightgbm": {
+      "mae_min": 6.57644677689959,
+      "rmse_min": 8.527426838593888,
+      "mape_pct": 12.141235341320384,
+      "within_5min_pct": 50.0,
+      "bias_min": -0.16362183006355477
+    },
+    "p90_raw": {
+      "coverage_pct": 80.0,
+      "mean_margin_min": 9.959283204887734,
+      "coverage_rain_pct": 81.81818181818183,
+      "coverage_dry_pct": 79.7752808988764,
+      "coverage_metro_pct": 78.43137254901961,
+      "coverage_road_pct": 81.63265306122449
+    },
+    "p90": {
+      "coverage_pct": 94.0,
+      "mean_margin_min": 16.4983054532391,
+      "coverage_rain_pct": 100.0,
+      "coverage_dry_pct": 93.25842696629213,
+      "coverage_metro_pct": 96.07843137254902,
+      "coverage_road_pct": 91.83673469387756
+    }
+  },
+  "compared_with_lightgbm": {
+    "planner": {
+      "mean_diff_min": -3.853553223100411,
+      "ci95_low": -5.486719309324517,
+      "ci95_high": -2.245753604158579,
+      "wilcoxon_p": 6.044250133396019e-06,
+      "better_on_pct": 65.0,
+      "significant": true
+    },
+    "pathos_rule": {
+      "mean_diff_min": -1.3235532231004103,
+      "ci95_low": -2.3734393849502724,
+      "ci95_high": -0.3083543693077179,
+      "wilcoxon_p": 0.022427558989963504,
+      "better_on_pct": 60.0,
+      "significant": true
+    },
+    "random_forest": {
+      "mean_diff_min": -0.12803726990849365,
+      "ci95_low": -0.7936933804048448,
+      "ci95_high": 0.5170945360382229,
+      "wilcoxon_p": 0.7078260175355122,
+      "better_on_pct": 45.0,
+      "significant": false
+    }
+  },
+  "features_chosen_by_week": {
+    "4": "all features",
+    "5": "without route history",
+    "6": "without route history",
+    "7": "without route history",
+    "8": "without route history",
+    "9": "without route history",
+    "10": "without route history",
+    "11": "without route history",
+    "12": "without route history",
+    "13": "without route history"
+  },
+  "ablation_mae_min": {
+    "all features": 6.887207897111143,
+    "without weather": 7.258270221542719,
+    "without calendar": 6.792268700489551,
+    "without route history": 6.498235631164939,
+    "planned time only": 7.237690826071794
+  },
+  "final_features": "without route history",
+  "explanation": {
+    "mean_abs_shap": {
+      "planned_kmh": 0.0307,
+      "peak": 0.0235,
+      "temperature": 0.0226,
+      "rain_mm": 0.0221,
+      "weekday": 0.017,
+      "hour_cos": 0.0155,
+      "planned_minutes": 0.0124,
+      "minute_of_day": 0.0114,
+      "rain_prev_mm": 0.0085,
+      "hour_sin": 0.0082,
+      "kind_road": 0.0052,
+      "log_planned": 0.0027
+    },
+    "figure": "/Volumes/Extra Storage/Projects/Will I Be On Time/reports/figures/travel_shap_summary.png"
+  },
+  "p90_margin_log": {
+    "metro|dry": 0.16204958551342902,
+    "metro|rain": 0.1999935183239133,
+    "road|dry": 0.23650328777512156,
+    "road|rain": 0.19014362579090913,
+    "pooled": 0.1975454033194387
+  },
+  "p90_margin_pct": {
+    "metro|dry": 17.6,
+    "metro|rain": 22.1,
+    "road|dry": 26.7,
+    "road|rain": 20.9,
+    "pooled": 21.8
+  }
+}

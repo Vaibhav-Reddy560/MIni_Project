@@ -1042,7 +1042,9 @@ def results_html() -> str:
         act = mail.get("act", {}).get("synthetic_heldout", {}).get("distilbert")
         if act:
             chips.append(ui.chip(f"Will you act on it: AUC {act['roc_auc']:.2f}"))
-        bullets = [f"Real test: {real['distilbert']['n']} of your September mails, labelled by hand, never trained on.",
+        status = mail.get("real", {}).get("labels", "")
+        who = "labelled by you" if status == "the student's own" else "draft labels, not yet checked by you"
+        bullets = [f"Real test: {real['distilbert']['n']} of your mails, {who}, never trained on.",
                    "Trained on 3,000+ synthetic mails written to look like a Bengaluru student's inbox; senders in the real test were left out.",
                    ("Validation: 64 hand-written mails used to choose settings and find errors"
                     + (f" (macro-F1 {val['macro_f1']:.2f}; optimistic, since it guided fixes)" if val else "") + "."),
@@ -1061,31 +1063,52 @@ def results_html() -> str:
         body = ui.section("Minutes off · lower is better") + ui.bars(
             [(label, journey[key]["mae_min"], f"{journey[key]['mae_min']:.1f} min", "you" if key == "lightgbm" else None)
              for label, key in order if key in journey])
-        late = _load("travel_late").get("scores", {})
+        whole = _load("travel_journey")
+        late_all = _load("travel_late")
+        late = late_all.get("scores", {})
         fares = _load("travel_fares").get("scores", {})
         mid = _load("travel_midtrip")
         nyc = _load("travel_nyc").get("scores", {})
-        chips = [ui.chip("Simulated semester", "attention", "route")]
+        real = "real" in whole.get("source", "")
+        simulated_late = "simulated" in late_all.get("source", "")
+        chips = [ui.chip(f"{whole.get('trips', 0)} of your trips" if real else "Simulated semester",
+                         "you" if real else "attention", "route")]
         if journey.get("p90"):
             chips.append(ui.chip(f"P90 holds {journey['p90']['coverage_pct']:.0f}% of trips"))
         if late.get("two_step"):
-            chips.append(ui.chip(f"Late or not: AUC {late['two_step']['roc_auc']:.2f}"))
+            chips.append(ui.chip(f"Late or not: AUC {late['two_step']['roc_auc']:.2f}" + (" (simulated)" if simulated_late else "")))
         if nyc.get("lightgbm"):
             chips.append(ui.chip(f"300k NYC trips: {nyc['lightgbm']['mae_min']:.1f} min off"))
-        bullets = ["Your phone has no logged journeys yet, so these models train on a simulated semester "
-                   "built from real Bengaluru weather, holidays and PathOS's own route planner.",
-                   "Tested week by week on later trips only (walk-forward), never on trips it trained on."]
+        if real:
+            bullets = [f"Trained and tested on your own trips from PathOS: {whole['tested_trips']} later trips over "
+                       f"{whole['weeks_tested']} weeks tested, never ones it trained on (walk-forward)."]
+            vs = whole.get("compared_with_lightgbm", {}).get("planner")
+            if vs:
+                bullets.append(f"Against the plan: {vs['mean_diff_min']:+.1f} min a trip (p {vs['wilcoxon_p']:.2f}): "
+                               + ("a clear gain." if vs["significant"] else "not yet a clear gain; the plan is already "
+                                  "close on your short commutes."))
+            sim = _load("travel_journey_simulated")
+            if sim.get("compared_with_lightgbm", {}).get("planner"):
+                c = sim["compared_with_lightgbm"]["planner"]
+                bullets.append(f"On the simulated semester, with larger rain and peak delays: {c['mean_diff_min']:+.1f} min "
+                               "a trip against the plan" + (", a clear gain." if c["significant"] else "."))
+        else:
+            bullets = ["Your phone has no logged journeys yet, so these models train on a simulated semester "
+                       "built from real Bengaluru weather, holidays and PathOS's own route planner.",
+                       "Tested week by week on later trips only (walk-forward), never on trips it trained on."]
         if journey.get("p90"):
-            bullets.append(f"P90 coverage {journey['p90']['coverage_pct']:.0f}% against a 90% target: safe but wide, "
-                           "because the semester moves from monsoon to dry.")
+            bullets.append(f"P90 coverage {journey['p90']['coverage_pct']:.0f}% against a 90% target"
+                           + (": safe, with a margin of about {:.0f} min.".format(journey["p90"]["mean_margin_min"])
+                              if journey["p90"]["coverage_pct"] >= 90 else "."))
         if late:
-            bullets.append(f"Chance of being late, Brier score (lower is better): base rate {late['base_rate']['brier']:.3f}, "
+            bullets.append(("Chance of being late (simulated semester: too few of your college mornings yet), "
+                            if simulated_late else "Chance of being late, ") + f"Brier score (lower is better): base rate {late['base_rate']['brier']:.3f}, "
                            f"two-step {late['two_step']['brier']:.3f}, direct {late['direct']['brier']:.3f}.")
         if fares:
             bullets.append(f"Fares, ₹ off: tariff only {fares['tariff_only']['mae_rs']:.1f}, PathOS's rule "
                            f"{fares['pathos_rule']['mae_rs']:.1f}, LightGBM {fares['lightgbm']['mae_rs']:.1f}.")
         if mid.get("mae_min"):
-            bullets.append(f"Mid-trip time left: the plan is {mid['mae_min']['planner']:.1f} min off, "
+            bullets.append(f"Mid-trip time left ({mid.get('source', '')}): the plan is {mid['mae_min']['planner']:.1f} min off, "
                            f"the model {mid['mae_min']['midtrip_p50']:.1f}.")
         if nyc:
             bullets.append(f"Scale check on NYC taxi trips (Jan 2025): planned {nyc['planned']['mae_min']:.1f}, "

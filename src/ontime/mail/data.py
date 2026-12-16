@@ -24,19 +24,33 @@ def sender_domain(address: str) -> str:
     return re.sub(r"^(?:mail|email|news|noreply|no-reply|notifications?|alerts?)\.", "", domain)
 
 
+STUDENT = "student"          # a label the student gave; anything else ("draft") is a proposal not yet checked
+
+
+def labels(path=None) -> pd.DataFrame:
+    """The real mail's kind labels (labels/mail_kinds.csv): messageID, kind, labeller, note. Where a
+    mail has both a draft and the student's label, the student's wins."""
+    path = path or config.LABELS / "mail_kinds.csv"
+    if not path.exists():
+        return pd.DataFrame(columns=["messageID", "kind", "labeller", "note"])
+    frame = pd.read_csv(path, dtype=str).fillna({"labeller": "draft", "note": ""})
+    frame["_confirmed"] = (frame["labeller"] == STUDENT).astype(int)
+    frame = frame.sort_values("_confirmed", kind="stable").drop_duplicates("messageID", keep="last")
+    return frame.drop(columns="_confirmed").reset_index(drop=True)
+
+
 def from_export(export: PathOSExport, labels_path=None) -> pd.DataFrame:
     mail = export.mail
     if not len(mail):
         return pd.DataFrame()
-    labels_path = labels_path or config.LABELS / "mail_kinds.csv"
-    gold = pd.read_csv(labels_path).set_index("messageID")["kind"].to_dict() if labels_path.exists() else {}
+    gold = labels(labels_path).set_index("messageID")
     status = mail["statusRaw"].map({"added": 1, "dismissed": 0}).astype(float)
     frame = pd.DataFrame({
         "id": mail["messageID"], "received_at": pd.to_datetime(mail["receivedAt"]),
         "sender_name": mail["senderName"], "sender_address": mail["senderAddress"],
         "subject": mail["subject"].fillna(""), "body": mail["summary"].fillna(""),
-        "kind": mail["messageID"].map(gold), "act": status, "app_kind": mail["kindRaw"], "used_ai": mail["usedAI"],
-        "source": "pathos",
+        "kind": mail["messageID"].map(gold["kind"]), "kind_by": mail["messageID"].map(gold["labeller"]),
+        "act": status, "app_kind": mail["kindRaw"], "used_ai": mail["usedAI"], "source": "pathos",
     })
     return _finish(frame)
 

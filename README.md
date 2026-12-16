@@ -5,7 +5,7 @@
 Machine learning on a Bengaluru student's own phone data: reading their **timetable** from a photo,
 reading their **mail** for what needs them, and **getting them there** on time. Mini Project Work
 (24AM5PWMPW), Department of Machine Learning, BMS College of Engineering. The synopsis, review slides
-and weekly report are in [docs/](docs).
+and weekly report, and the final report, are in [docs/](docs).
 
 The data comes from PathOS, a personal iOS app built before this course. The app is
 **not** part of the project and is never changed: its backup and journey log are copied off the phone
@@ -53,6 +53,8 @@ Models download from Hugging Face on first use (DistilBERT, Table Transformer, Q
 .venv/bin/ontime import BACKUP.json --prefs com.vaibhavreddy.pathos.plist   # or a backup you already have
 .venv/bin/ontime all                     # simulate, then train and evaluate all three modules
 .venv/bin/ontime demo                    # the demo at http://127.0.0.1:7860 (My week · Timetable · Mail · Getting there · How well it works)
+.venv/bin/ontime label-mail              # label real mail yourself (about 10 minutes for 100)
+.venv/bin/ontime mail --evaluate         # score the saved mail models on those labels again
 .venv/bin/python -m pytest               # tests
 .venv/bin/dvc repro                      # the same pipeline through DVC
 .venv/bin/mlflow ui --backend-store-uri sqlite:///mlflow.db   # every run, side by side
@@ -100,7 +102,7 @@ Single tasks:
   receipts (fares) and departures from home. Each stretch becomes a training trip (the planner's time
   for that mode and distance at that hour against the time it really took), with the real weather of
   that hour joined in. Import it with `ontime import BACKUP.json` (or in the demo, under Getting there),
-  then `ontime travel`. The only backup on this Mac (20 September) predates the travel log.
+  then `ontime travel`; `ontime extract` copies a fresh one straight off the phone.
 * **Weather** — hourly rain and temperature for Bengaluru from Open-Meteo: history for training, the
   forecast for planning. Rain in the hour and the hour before are model features, so on real trips
   the model learns what rain costs this student. Until then, the simulated semester's rain effect is
@@ -116,18 +118,28 @@ Single tasks:
 * **Synthetic training data** — timetables are drawn (`timetable/synth.py`) and an inbox generated
   (`mail/synth.py`) with exact labels. The mail generator shares no wording or senders with the real
   mail used for testing, and both generators hold out whole templates, fonts and layouts for testing.
-* **Labels** — `labels/mail_kinds.csv` holds hand-labelled kinds for real mail (drafts: review them).
-  `ontime mail` writes `labels/mail_to_label_next.csv`: the real mail the model is least sure of, to
+* **Labels** — `labels/mail_kinds.csv` holds the kinds of real mail: drafts, and the student's own
+  answers from `ontime label-mail`, which shows each mail without any proposed answer (drafts first,
+  then a random sample) and saves every answer at once. The student's labels are used once there are
+  30; until then the drafts are, and every result says which. `ontime mail --evaluate` scores the
+  saved models on them again without retraining. `ontime mail` writes `labels/mail_to_label_next.csv`: the real mail the model is least sure of, to
   label next. Real timetable photos go in `data/raw/timetable_photos/` as `name.jpg` with `name.json`
   holding `{"sessions": [{"weekday": 2, "start": 540, "end": 595, "subject": "DL", "room": "CR-3"}]}`
   (weekday: 1 = Sunday … 7 = Saturday; minutes since midnight).
 
 ## What the numbers can and can't say
 
-* **Travel runs on the simulator** until a fresh export with a journey log is copied off the phone
-  (the only backup on this Mac, from 20 September, has none). The NYC taxi check is real data.
-* **Real mail is a small test**: 35 mails, hand-labelled as drafts. No real add/dismiss decisions
-  exist yet (all 35 were still pending), so the "act" head is trained and tested on synthetic decisions.
+* **Travel runs on the student's real trips** (168 from PathOS, 60 tested over 4 weeks). On these
+  short commutes the planner is already close: LightGBM is nearest on average, but its gain over the
+  planner is not significant (the paired tests in the results). On the simulated semester, where rain
+  and peak-hour delays are larger, the gain is significant. Late arrival and time left mid-trip need
+  more college days (PathOS has logged arrivals at college only since 30 October: 18 usable mornings),
+  so their results come from the simulated semester until there are 40 mornings and 30 leg
+  boundaries. The NYC taxi check is real data.
+* **Real mail is a small test**: 35 mails whose labels are drafts not yet checked by the student
+  (`ontime label-mail`, then `ontime mail --evaluate`). Of 307 real add/dismiss decisions only 5 are
+  "added": too few to learn from (real decisions join the act head's training once both answers
+  have 20), so for now they are only a test.
 * **Two real timetables so far** (`data/raw/timetable_photos/`): the student's own BMSCE timetable,
   scored against the schedule PathOS saved from it (an answer key made by PathOS's reader, so it
   favours PathOS), and another college's (Dayananda Sagar), a phone-quality image whose answer key
@@ -220,14 +232,14 @@ What each fix bought, on the same held-out images (the failure analysis found mo
 
 ### 2 · Reading mail
 
-Trained on 3260 synthetic mails; tested on 2377 written from held-out templates, and on 35 real mails (hand-labelled, never trained on).
+Trained on 3260 synthetic mails; tested on 2377 written from held-out templates, and on 35 real mails (never trained on; labels: drafts not yet checked by the student).
 
 | Model | Real mail accuracy | Real macro-F1 | Validation macro-F1 | Held-out synthetic macro-F1 |
 |---|---|---|---|---|
 | pathos rules | 45.7% | 0.219 | 0.498 | 0.473 |
-| pathos on device model | 25.7% | 0.242 | — | 0.397 |
+| pathos on device model | 2.9% | 0.045 | — | 0.397 |
 | local llm zero shot | 37.1% | 0.362 | 0.411 | 0.464 |
-| local llm few shot | 28.6% | 0.271 | 0.500 | 0.569 |
+| local llm few shot | 34.3% | 0.318 | 0.500 | 0.569 |
 | tfidf logreg | 74.3% | 0.634 | 0.953 | 0.987 |
 | distilbert | 94.3% | 0.852 | 1.000 | 0.972 |
 
@@ -235,30 +247,42 @@ TF-IDF + DistilBERT ensemble: the weight chosen on validation mail was 0.0 on TF
 
 Will the student act on it (synthetic decisions): tfidf logreg AUC 0.893, distilbert AUC 0.902
 
+On the student's own add/dismiss decisions in PathOS (307 mails, only 5 added): tfidf logreg AUC 0.849, distilbert AUC 0.889. Too few added mails to rely on yet.
+
 Details, fields right on held-out mail: rules: date 91.1%, time 100.0%, place 33.5%, course 0.0%; distilbert tagger: date 99.9%, time 100.0%, place 95.4%, course 97.1%; local llm zero shot sample: date 87.8%, time 100.0%, place 84.6%, course 94.1%; distilbert tagger same sample: date 100.0%, time 100.0%, place 92.3%, course 88.2%
 
 Active learning, macro-F1 after 100 labels: uncertainty 0.860 vs random 0.767; after 200: 0.977 vs 0.915.
 
 ### 3 · Getting there
 
-Journey time — your real trips (117 from PathOS): 117 trips, walk-forward over 1 weeks.
+Journey time — your real trips (168 from PathOS): 168 trips, walk-forward over 4 weeks.
 
 | Model | MAE (min) | Within ±5 min | Bias (min) |
 |---|---|---|---|
-| planner | 3.16 | 91% | +1.04 |
-| pathos rule | 3.45 | 91% | +1.33 |
-| ridge | 2.91 | 82% | -0.68 |
-| random forest | 2.38 | 100% | -0.12 |
-| lightgbm, all features | 3.25 | 73% | +1.49 |
-| lightgbm, features chosen on earlier weeks | 2.79 | 91% | +0.41 |
+| planner | 2.61 | 88% | +0.93 |
+| pathos rule | 2.91 | 85% | +1.00 |
+| ridge | 2.70 | 87% | +1.13 |
+| random forest | 2.10 | 98% | +0.69 |
+| lightgbm, all features | 2.38 | 93% | +0.81 |
+| lightgbm, features chosen on earlier weeks | 2.19 | 95% | +0.41 |
 
-P90: quantile LightGBM covers 73% of trips; the conformal P90 100% (target 90%; road 100%) with a mean margin of 15.8 min. Ablations (LightGBM MAE, for reference; the reported model chooses its features on earlier weeks only): all features 3.25, without weather 2.86, without calendar 3.10, without route history 2.79, planned time only 2.26.
+Is LightGBM really better? Paired over the same tested trips (difference in absolute error, below zero means LightGBM is better; 95% bootstrap interval; Wilcoxon signed-rank p):
 
-Fares — 37 receipts: tariff only ₹42.0, pathos rule ₹11.3, ridge ₹14.2, lightgbm ₹15.6, rule corrected ₹13.1 mean absolute error.
+| Compared with | Mean difference (min) | 95% interval | p | LightGBM closer on |
+|---|---|---|---|---|
+| planner | -0.42 | [-1.03, +0.14] | 0.556 | 48% of trips |
+| pathos rule | -0.72 | [-1.33, -0.15] | 0.099 | 50% of trips |
+| random forest | +0.08 | [-0.26, +0.44] | 0.735 | 47% of trips |
 
-Late arrival — 50 mornings forecast, 26% late: Brier score base rate 0.216, two step 0.159, direct 0.167 (lower is better).
+P90: quantile LightGBM covers 83% of trips; the conformal P90 97% (target 90%; metro 50%, road 98%, walk 100%) with a mean margin of 9.8 min. Ablations (LightGBM MAE, for reference; the reported model chooses its features on earlier weeks only): all features 2.38, without weather 2.13, without calendar 2.32, without route history 2.19, planned time only 1.99.
 
-Mid-trip time left — 17 leg boundaries: planner 25.9 min MAE, model 25.1 min, P90 coverage 100%.
+On the simulated semester (144 trips, 100 tested over 10 weeks), where rain and peak-hour delays are larger: planner 10.43, PathOS's rule 7.90, random forest 6.70, LightGBM 6.58 min MAE; LightGBM vs planner -3.85 min [-5.49, -2.25], p < 0.001; vs PathOS's rule -1.32 min, p 0.022; conformal P90 coverage 94%.
+
+Fares — 59 receipts: tariff only ₹40.6, pathos rule ₹16.3, ridge ₹13.5, lightgbm ₹15.3, rule corrected ₹15.6 mean absolute error.
+
+Late arrival — simulated semester, 50 mornings forecast, 26% late: Brier score base rate 0.216, two step 0.159, direct 0.167 (lower is better).
+
+Mid-trip time left — simulated semester, 49 leg boundaries: planner 10.1 min MAE, model 1.7 min, P90 coverage 92%.
 
 At scale — NYC taxi 2025-01, 105,483 test trips: MAE planner 7.18, neighbour baseline 3.97, LightGBM 2.70 min; conformal P90 coverage 85%.
 
@@ -278,7 +302,8 @@ tools/swift/   PathOS's timetable reader as a command-line tool; Apple's date de
 configs/       emission factors (with sources)
 tests/         pytest
 reports/       RESULTS.md, metrics, figures and run logs
-docs/          synopsis; review-1/ slides and weekly report (with PDFs); templates/ from the course
+docs/          synopsis; review-1/ slides and weekly report (with PDFs); review-2/ slides, final report and
+               the full weekly report; build/ the scripts that fill them from reports/metrics; templates/
 ```
 
 Not in the repository: the student's data (the PathOS backup, mail, the real timetable photo and the

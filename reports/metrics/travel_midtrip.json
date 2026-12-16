@@ -1,14 +1,14 @@
 {
-  "source": "your real trips (117 from PathOS)",
-  "legs": 154,
-  "boundaries": 17,
+  "source": "simulated semester",
+  "legs": 338,
+  "boundaries": 49,
   "mae_min": {
-    "planner": 25.916466293644543,
-    "midtrip_p50": 25.107920535266672
+    "planner": 10.096101060321717,
+    "midtrip_p50": 1.7250790289082538
   },
   "median_error_min": {
-    "planner": 2.1707843192692167,
-    "midtrip_p50": 2.2206597001442816
+    "planner": 6.008035768072289,
+    "midtrip_p50": 1.0160428249999924
   },
-  "p90_coverage_pct": 100.0
+  "p90_coverage_pct": 91.83673469387756
 }
