@@ -9,7 +9,9 @@ mail stays in the file for the record but no longer counts.
 """
 from __future__ import annotations
 
+import sys
 import textwrap
+import time
 
 import pandas as pd
 
@@ -18,6 +20,7 @@ from ..data.pathos import PathOSExport
 from . import data
 
 KEYS = {"e": "event", "t": "task", "u": "update", "i": "ignore"}
+MIN_SECONDS = 1.5       # an answer faster than this can't have come from reading the mail
 
 GUIDE = """
 Which kind of mail is it? One key, then Enter.
@@ -59,9 +62,24 @@ def _show(row: pd.Series, position: int, total: int) -> None:
     one_line = lambda value: " ".join(str(value).split())       # subjects can carry line breaks
     print(f"From:    {one_line(row['sender_name'])} <{row['sender_address']}>")
     print(f"Subject: {one_line(row['subject'])}")
-    summary = str(row["body"]).strip()
+    summary = " ".join(str(row["body"]).split())
     if summary:
         print(textwrap.fill(summary, width=100, initial_indent="Summary: ", subsequent_indent="         "))
+
+
+def _ask() -> tuple[str, float]:
+    """One answer, and how long after the mail appeared it came. Anything typed or pasted before the
+    mail appeared is thrown away, so a block of keys can't answer several mails at once."""
+    if sys.stdin.isatty():
+        import termios
+
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)
+    shown = time.monotonic()
+    try:
+        key = input("Kind [e/t/u/i, s skip, b back, q quit]: ").strip().lower()[:1]
+    except EOFError:
+        key = "q"
+    return key, time.monotonic() - shown
 
 
 def run(export: PathOSExport, n: int = 100, seed: int = config.SEED) -> dict:
@@ -76,7 +94,10 @@ def run(export: PathOSExport, n: int = 100, seed: int = config.SEED) -> dict:
     while i < len(todo):
         row = todo.iloc[i]
         _show(row, i + 1, len(todo))
-        key = input("Kind [e/t/u/i, s skip, b back, q quit]: ").strip().lower()[:1]
+        key, seconds = _ask()
+        if key in KEYS and seconds < MIN_SECONDS:
+            print("Too quick: read the mail above, then answer.")
+            continue
         if key == "q":
             break
         if key == "b":
@@ -95,6 +116,9 @@ def run(export: PathOSExport, n: int = 100, seed: int = config.SEED) -> dict:
         _save(path, row["id"], KEYS[key])
         answered.append(row["id"])
         i += 1
-    total = int((data.from_export(export, path)["kind_by"] == data.STUDENT).sum())
-    print(f"\nSaved {len(answered)} labels this time; {total} real mails are labelled by you in all.")
+    mine = data.from_export(export, path)
+    mine = mine[mine["kind_by"] == data.STUDENT]
+    total = int(len(mine))
+    print(f"\nSaved {len(answered)} labels this time; {total} real mails are labelled by you in all: "
+          + ", ".join(f"{(mine['kind'] == k).sum()} {k}" for k in KEYS.values()) + ".")
     return {"this_time": len(answered), "total_by_student": total}
