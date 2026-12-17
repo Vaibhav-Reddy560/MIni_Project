@@ -55,16 +55,16 @@ What each fix bought, on the same held-out images (the failure analysis found mo
 
 ### 2 · Reading mail
 
-Trained on 3260 synthetic mails; tested on 2377 written from held-out templates, and on 35 real mails (never trained on; labels: drafts not yet checked by the student).
+Trained on 3260 synthetic mails; tested on 2377 written from held-out templates, and on 148 real mails (never trained on; labels: labelled by an AI assistant from the written definitions, without seeing any model's answer).
 
 | Model | Real mail accuracy | Real macro-F1 | Validation macro-F1 | Held-out synthetic macro-F1 |
 |---|---|---|---|---|
-| pathos rules | 45.7% | 0.219 | 0.498 | 0.473 |
-| pathos on device model | 2.9% | 0.045 | — | 0.397 |
-| local llm zero shot | 37.1% | 0.362 | 0.411 | 0.464 |
-| local llm few shot | 34.3% | 0.318 | 0.500 | 0.569 |
-| tfidf logreg | 74.3% | 0.634 | 0.953 | 0.987 |
-| distilbert | 94.3% | 0.852 | 1.000 | 0.972 |
+| pathos rules | 46.6% | 0.307 | 0.498 | 0.473 |
+| pathos on device model | 31.8% | 0.299 | — | 0.397 |
+| local llm zero shot | 20.3% | 0.204 | 0.411 | 0.464 |
+| local llm few shot | 37.2% | 0.360 | 0.500 | 0.569 |
+| tfidf logreg | 76.4% | 0.673 | 0.953 | 0.987 |
+| distilbert | 77.0% | 0.701 | 1.000 | 0.972 |
 
 TF-IDF + DistilBERT ensemble: the weight chosen on validation mail was 0.0 on TF-IDF (DistilBERT alone did best). Validation mail (64, hand-written) guided error analysis, so its scores are optimistic; the real mail was never used to choose anything.
 

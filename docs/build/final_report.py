@@ -17,7 +17,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
-from common import FIGURES, GUIDE, SUBTITLE, TEAM, TITLE, load, mail_label_note, numbers
+from common import FIGURES, GUIDE, SUBTITLE, TEAM, TITLE, load, mail_errors, mail_label_note, numbers, test_count
 
 FONT = "Times New Roman"
 BLACK = RGBColor(0, 0, 0)
@@ -146,7 +146,10 @@ class Report:
         self.figures.append(label)
         return f"Figure {self.chapter}.{self.fig}"
 
-    def table(self, rows, widths, caption, ours=None, size=10.5):
+    def table(self, rows, widths, caption, ours=None, size=10.5, text=False):
+        """A captioned table. text=True left-aligns every column (for wordy tables, not figures)."""
+        if sum(widths) > 6.0:                       # the text block is 6.0 in wide
+            widths = [w * 6.0 / sum(widths) for w in widths]
         self.tab += 1
         label = f"Table {self.chapter}.{self.tab}: {caption}"
         cap = self.doc.add_paragraph(label, style="Caption")
@@ -156,6 +159,9 @@ class Report:
         t = self.doc.add_table(rows=len(rows), cols=len(rows[0]))
         t.style = "Table Grid"
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        t.autofit = False
+        for j, w in enumerate(widths):              # the grid too, or some viewers split the width evenly
+            t.columns[j].width = Inches(w)
         for i, row in enumerate(rows):
             tr = t.rows[i]._tr
             trPr = tr.get_or_add_trPr()
@@ -168,7 +174,7 @@ class Report:
                 p = cell.paragraphs[0]
                 p.paragraph_format.line_spacing = 1.0
                 p.paragraph_format.space_after = Pt(2)
-                p.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 or text else WD_ALIGN_PARAGRAPH.CENTER
                 r = p.add_run(str(value))
                 r.font.size = Pt(size)
                 r.bold = i == 0 or (ours is not None and i == ours)
@@ -191,7 +197,6 @@ def build(texts_path, hld, lld, logo, out):
     m = load("mail")
     j, js = load("travel_journey"), load("travel_journey_simulated")
     fares, late, mid, nyc = load("travel_fares"), load("travel_late"), load("travel_midtrip"), load("travel_nyc")
-    note = mail_label_note(n)
     R = Report()
     doc = R.doc
     C = WD_ALIGN_PARAGRAPH.CENTER
@@ -330,6 +335,7 @@ def build(texts_path, hld, lld, logo, out):
         ("7  Conclusion and Future Work", []),
         ("References", []),
         ("Appendix A  Running the Project", []),
+        ("Appendix B  Mail Kinds and Labelling Rules", []),
     ]
     for head, subs in contents:
         p = R.para(head, True, space_after=0); p.paragraph_format.line_spacing = 1.0
@@ -399,7 +405,7 @@ def build(texts_path, hld, lld, logo, out):
                  (seg.split(":", 1) for seg in body.split(". ") if ":" in seg)}
         rows.append([name, parts.get("State of the art", ""), parts.get("Existing app (PathOS)", parts.get("Existing app", "")),
                      parts.get("Gap", ""), parts.get("Ours", "")])
-    R.table(rows, [1.0, 1.35, 1.2, 1.35, 1.3], "State of the art, the existing app and the gap, by module", size=9.5)
+    R.table(rows, [1.0, 1.35, 1.2, 1.35, 1.3], "State of the art, the existing app and the gap, by module", size=9.5, text=True)
 
     # === Chapter 3 =========================================================================
     R.h1("Requirements and Data")
@@ -418,7 +424,7 @@ def build(texts_path, hld, lld, logo, out):
              ["Data", "pandas, Parquet, Open-Meteo weather API, IMAP"],
              ["MLOps", "DVC pipeline, MLflow tracking, pytest, Git"],
              ["Interface", "Gradio (local web demo), command-line tool"]],
-            [1.6, 4.6], "Hardware and software used")
+            [1.6, 4.6], "Hardware and software used", text=True)
     R.h2("Data")
     R.para("Training data is mostly synthetic, generated with exact labels; the student's real data is kept for "
            "testing. Every result in Chapter 6 states which data it comes from.")
@@ -431,7 +437,7 @@ def build(texts_path, hld, lld, logo, out):
              ["Weather (Open-Meteo)", "hourly rain and temperature, Bengaluru", "features for module 3"],
              ["Simulated semester", f"{n.get('sim_trips', '—')} trips, 70 college days", "stress-testing module 3"],
              ["NYC taxi, January 2025", f"{nyc['train_trips']:,} training and {nyc['test_trips']:,} test trips", "checking module 3 at scale"]],
-            [1.7, 2.8, 1.7], "Data sources")
+            [1.7, 2.8, 1.7], "Data sources", text=True)
     R.para("Coordinates from PathOS are rounded to a 500 m grid before anything is saved, mail is fetched "
            "read-only and the mail password stays in the macOS Keychain.")
 
@@ -530,8 +536,15 @@ def build(texts_path, hld, lld, logo, out):
     R.para("Real mail is read over IMAP from the college and personal mailboxes, or from PathOS's export, and "
            "cleaned of quoted replies, signatures and links. It is used only for testing: real labels never enter "
            "training, and the student's add or dismiss decisions in PathOS join the act head's training only once "
-           "there are at least 20 of each. A labelling tool shows each real mail without any proposed answer, so "
-           "the test labels are the student's own judgement.")
+           "there are at least 20 of each. " + {
+               "student": "A labelling tool shows each real mail without any proposed answer, so the test labels are "
+                          "the student's own judgement.",
+               "assistant": "The test labels were given by an AI assistant that saw only each mail's sender, subject and "
+                            "summary, never a model's answer, and applied the written definitions of the four kinds "
+                            "(Appendix B) the same way every time; mails it could not decide were left out. A labelling "
+                            "tool lets the student replace them with their own answers.",
+           }.get(n["mail_labels_by"], "The test labels are drafts; a labelling tool shows each real mail without any "
+                                      "proposed answer so the student can confirm them."))
 
     R.h2("Travel-Time Prediction")
     R.h3("Trips and features")
@@ -576,7 +589,7 @@ def build(texts_path, hld, lld, logo, out):
         "evaluate each module, read a timetable, fetch and read mail, plan the week, label mail, and start the demo.",
         "**DVC** describes the pipeline (simulate → travel, mail, timetable) so dvc repro rebuilds data, models "
         "and results; **MLflow** records the parameters and metrics of every run.",
-        "**38 automated tests** (pytest) cover the timetable parser and grid, mail rules, dates, span alignment "
+        f"**{test_count()} automated tests** (pytest) cover the timetable parser and grid, mail rules, dates, span alignment "
         "and labels, the travel features and evaluation, and the planner.",
         "**Privacy:** the PathOS app is never modified; its data is copied read-only; coordinates are rounded; "
         "the mail password stays in the Keychain; personal data is excluded from the code repository."])
@@ -630,10 +643,11 @@ def build(texts_path, hld, lld, logo, out):
                      f3(val[key]["macro_f1"]) if key in val else "—", f3(held["macro_f1"]) if held else "—"])
     tab = R.table(rows, [2.2, 1.0, 0.9, 1.0, 1.0], "Mail kind: accuracy and macro-F1", ours=len(rows) - 1, size=10)
     R.para(f"{tab} compares the classifiers. DistilBERT classifies {n['mail_real_acc']:.0%} of real mail correctly "
-           f"(macro-F1 {n['mail_real_f1']:.2f}){note}, against {n['mail_real_rules_acc']:.0%} for PathOS's keyword "
-           f"rules and {n['mail_real_tfidf_f1']:.2f} macro-F1 for TF-IDF. General models do poorly here: the local LLM "
-           "and PathOS's on-device model rarely answer \"ignore\", because a general model does not know which "
-           "mail this student ignores; the on-device model now files most mail as a task or an update. The "
+           f"(macro-F1 {n['mail_real_f1']:.2f}{mail_label_note(n, inside=True)}), against {n['mail_real_rules_acc']:.0%} for PathOS's keyword "
+           f"rules and {n['mail_real_tfidf_f1']:.2f} macro-F1 for TF-IDF. {mail_errors(n)} The synthetic training mail "
+           "has few of either, which is where more training data would help most. General models do poorly here: the "
+           "local LLM and PathOS's on-device model rarely answer \"ignore\", because a general model does not know "
+           "which mail this student ignores; the on-device model files most mail as a task or an update. The "
            "validation scores are optimistic, since that set guided error analysis.")
     fx = m["extraction"]["fields"]
     rows = [["Details right", "Date", "Time", "Place", "Course"]]
@@ -694,7 +708,7 @@ def build(texts_path, hld, lld, logo, out):
             ["Late arrival", f"{late['source']}, {late['tested_days']} mornings", f"Brier {late['scores']['two_step']['brier']:.3f} (two-step), {late['scores']['direct']['brier']:.3f} (direct), {late['scores']['base_rate']['brier']:.3f} (base rate)"],
             ["Time left mid-trip", f"{mid['source']}, {mid['boundaries']} stops", f"{mid['mae_min']['midtrip_p50']:.1f} min error against {mid['mae_min']['planner']:.1f} for the planner"],
             ["At scale", f"NYC taxi, {nyc['test_trips']:,} trips", f"LightGBM {nyc['scores']['lightgbm']['mae_min']:.2f} min; neighbours {nyc['scores']['neighbour']['mae_min']:.2f}; planner {nyc['scores']['planned']['mae_min']:.2f}; P90 coverage {nyc['p90_coverage_pct']:.0f}%"]]
-    tab = R.table(rows, [1.2, 1.9, 3.1], "Fares, late arrival, time left and the check at scale", size=10)
+    tab = R.table(rows, [1.2, 1.9, 3.1], "Fares, late arrival, time left and the check at scale", size=10, text=True)
     R.para(f"{tab} gives the remaining results. Fares are learned from receipts with a ₹{n['fare']['ridge']:.1f} error. "
            "The late-arrival and mid-trip models are tested on the simulated semester: PathOS has logged arrivals at "
            "college only since 30 October, giving 18 usable mornings, below the 40 needed for a meaningful test. "
@@ -708,7 +722,7 @@ def build(texts_path, hld, lld, logo, out):
                    ["Mail → events, tasks, updates, details", f"{n['mail_real_acc']:.0%} of real mail right; details span F1 {n['mail_span_f1']:.2f}", f"{n['mail_real_rules_acc']:.0%} (keyword rules)"],
                    ["Travel time and leave-by bound", f"{n['tr_lightgbm']:.2f} min error; bound covers {n['tr_p90']:.0f}%", f"{n['tr_pathos_rule']:.2f} min (learned rule)"],
                    ["Weekly plan", "schedule + mail + travel in one view", "separate screens"]],
-                  [2.0, 2.6, 1.6], "Objectives against the existing system")
+                  [2.0, 2.6, 1.6], "Objectives against the existing system", text=True)
     R.para(f"{tab} summarises the comparison. All three modules beat PathOS's current methods on data they never "
            "trained on; the timetable and mail gains are large, the travel gain is clear on the simulated semester "
            "and not yet significant on the student's real trips.")
@@ -717,8 +731,13 @@ def build(texts_path, hld, lld, logo, out):
         f"**Small real test sets:** two real timetables, {n['mail_real_n']} labelled real mails and {n['tr_tested']} "
         "real test trips. The synthetic and simulated results are larger, but they show the method works, not how "
         "it does in Bengaluru.",
-        "**Real-mail labels**" + (" were drafted and are being confirmed by the student with the labelling tool." if note else
-                                   " come from one student, so they reflect one person's idea of what matters."),
+        "**Real-mail labels**" + {
+            "student": " come from one student, so they reflect one person's idea of what matters.",
+            "assistant": " were given by an AI assistant from the written definitions, not by the student, so they "
+                         "test whether the model follows the definitions rather than one person's sense of what "
+                         "matters. The same assistant helped write the synthetic mail, so the score may be a little "
+                         "higher than it would be against the student's own labels.",
+        }.get(n["mail_labels_by"], " were drafted and are being confirmed by the student with the labelling tool."),
         "**Newsletters on the live inbox:** on the student's personal mailbox, some professional-society "
         "newsletters are classified as events; more real labels are the fix.",
         "**Late arrival and time left mid-trip** are tested only on the simulated semester until there are enough "
@@ -765,12 +784,36 @@ def build(texts_path, hld, lld, logo, out):
                  "ontime plan — the week: schedule, mail and getting there",
                  "ontime demo — the demo at http://127.0.0.1:7860",
                  "dvc repro — the same pipeline through DVC",
-                 "pytest — the 38 automated tests"]:
+                 f"pytest — the {test_count()} automated tests"]:
         cmd, what = line.split(" — ")
         p = R.para(space_after=2)
         r = p.add_run(cmd); r.font.name = "Courier New"; r.font.size = Pt(11)
         p.add_run(f"  {what}")
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+
+    R.h1("Appendix B: Mail Kinds and Labelling Rules", numbered=False)
+    R.para("The four kinds a mail can be, as the labelling tool shows them:")
+    R.chapter, R.tab = "B", 0
+    R.table([["Kind", "Meaning"],
+             ["Event", "something at a set time you might attend: a class, talk, exam, meeting, fest"],
+             ["Task", "something you have to do or submit, usually by a date: an assignment, form, fee, registration"],
+             ["Update", "news that matters to you but asks nothing of you: results, a class moved, a notice, an order's or ride's status"],
+             ["Ignore", "promotions, newsletters, ads, social-media and app notifications"]],
+            [1.0, 5.2], "The four kinds of mail", size=10, text=True)
+    if n["mail_labels_by"] == "assistant":
+        R.para(f"The {n['mail_real_n']} real test mails were labelled blind: for each, only the date, sender, subject "
+               "and PathOS's one-line summary were shown, never a draft label or any model's answer. Mails that "
+               "could not be decided were left out. These rules were applied the same way to every mail:")
+        R.table([["Mails like", "Kind"],
+                 ["A talk, lecture, workshop, conference, meeting or career fair from IEEE or the placement cell, on a set date", "Event"],
+                 ["A hackathon held at a named place on set dates", "Event"],
+                 ["A job or internship to apply for, or a competition to register or submit for, from the placement cell", "Task"],
+                 ["A Google Classroom post that asks you to do or submit something; an online-course assignment; a bill to pay", "Task"],
+                 ["Bank debit alerts, ride receipts, security alerts, form receipts, failed build notices, account status", "Update"],
+                 ["A Google Classroom post of notes with nothing asked; meeting minutes; a bank strike notice", "Update"],
+                 ["Sales and offers, product launches, company newsletters and webinars, sponsored or magazine mail", "Ignore"],
+                 ["LinkedIn and other social notifications; opportunity platforms that are not the college's", "Ignore"]],
+                [5.0, 1.2], "Rules used to label the real test mail", size=10, text=True)
 
     zoom = doc.settings.element.find(qn("w:zoom"))
     if zoom is not None:

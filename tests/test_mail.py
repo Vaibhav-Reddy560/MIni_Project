@@ -86,6 +86,30 @@ def test_real_sets_use_drafts_until_the_student_has_labelled_enough():
     assert len(chosen) == n and summary["labels"] == "the student's own"
 
 
+def test_labels_rank_student_over_assistant_over_draft(tmp_path):
+    from ontime.mail import data
+    path = _labels_file(tmp_path, [["a", "event", "student", ""], ["a", "task", "assistant", ""],
+                                   ["b", "ignore", "draft", ""], ["b", "update", "assistant", ""]])
+    got = data.labels(path).set_index("messageID")
+    assert got.loc["a", "labeller"] == "student" and got.loc["a", "kind"] == "event"
+    assert got.loc["b", "labeller"] == "assistant" and got.loc["b", "kind"] == "update"
+
+
+def test_real_sets_use_the_assistants_labels_until_the_student_has_enough():
+    import pandas as pd
+    from ontime.mail import data, pipeline
+    n = pipeline.MIN_CONFIRMED
+    real = pd.DataFrame({"kind": ["event"] * (2 * n + 3),
+                         "kind_by": [data.ASSISTANT] * n + [data.STUDENT] * (n - 1) + ["draft"] * 4,
+                         "act": [float("nan")] * (2 * n + 3)})
+    chosen, _, summary = pipeline.real_sets(real)
+    assert len(chosen) == n and summary["labels"] == pipeline.LABELS_ASSISTANT
+    assert summary["by_assistant"] == n and summary["confirmed_by_student"] == n - 1 and summary["drafts"] == 4
+    real.loc[real.index[-1], "kind_by"] = data.STUDENT
+    chosen, _, summary = pipeline.real_sets(real)
+    assert len(chosen) == n and summary["labels"] == pipeline.LABELS_STUDENT
+
+
 def test_label_queue_puts_drafts_first_and_leaves_out_what_is_done():
     import pandas as pd
     from ontime.mail import data, label

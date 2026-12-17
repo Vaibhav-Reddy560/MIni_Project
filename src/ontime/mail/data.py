@@ -24,19 +24,22 @@ def sender_domain(address: str) -> str:
     return re.sub(r"^(?:mail|email|news|noreply|no-reply|notifications?|alerts?)\.", "", domain)
 
 
-STUDENT = "student"          # a label the student gave; anything else ("draft") is a proposal not yet checked
+STUDENT = "student"          # a label the student gave with `ontime label-mail`
+ASSISTANT = "assistant"      # a label an AI assistant gave, blind, from the written definitions
+DRAFT = "draft"              # an early proposal, never checked
+_RANK = {DRAFT: 0, ASSISTANT: 1, STUDENT: 2}
 
 
 def labels(path=None) -> pd.DataFrame:
     """The real mail's kind labels (labels/mail_kinds.csv): messageID, kind, labeller, note. Where a
-    mail has both a draft and the student's label, the student's wins."""
+    mail has more than one label, the student's wins over the assistant's, which wins over a draft."""
     path = path or config.LABELS / "mail_kinds.csv"
     if not path.exists():
         return pd.DataFrame(columns=["messageID", "kind", "labeller", "note"])
-    frame = pd.read_csv(path, dtype=str).fillna({"labeller": "draft", "note": ""})
-    frame["_confirmed"] = (frame["labeller"] == STUDENT).astype(int)
-    frame = frame.sort_values("_confirmed", kind="stable").drop_duplicates("messageID", keep="last")
-    return frame.drop(columns="_confirmed").reset_index(drop=True)
+    frame = pd.read_csv(path, dtype=str).fillna({"labeller": DRAFT, "note": ""})
+    frame["_rank"] = frame["labeller"].map(_RANK).fillna(0).astype(int)
+    frame = frame.sort_values("_rank", kind="stable").drop_duplicates("messageID", keep="last")
+    return frame.drop(columns="_rank").reset_index(drop=True)
 
 
 def from_export(export: PathOSExport, labels_path=None) -> pd.DataFrame:

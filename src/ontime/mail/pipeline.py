@@ -5,7 +5,9 @@ Two test sets, always reported separately:
 * **synthetic held-out** — synthetic mail written from templates the models never trained on;
 * **real** — mail from the PathOS export with labelled kinds (labels/mail_kinds.csv), never used
   for training. Labels the student gave with `ontime label-mail` are used when there are at least
-  MIN_CONFIRMED of them; until then the draft labels are used and the results say so. The student's
+  MIN_CONFIRMED of them; failing that, labels an AI assistant gave blind from the written definitions
+  (never seeing any model's answer), if there are MIN_CONFIRMED; failing that, the draft labels. The
+  results always say whose labels they are scored against. The student's
   add/dismiss decisions in PathOS join the "act" head's training only once there are MIN_ACT_EACH of
   each; until then they are only a test.
 """
@@ -42,7 +44,10 @@ def act_scores(gold: pd.Series, proba: pd.Series) -> dict | None:
             "precision_at_k": float(y.loc[top].mean())}
 
 
-MIN_CONFIRMED = 30      # real mails labelled by the student before their labels replace the drafts as the test
+MIN_CONFIRMED = 30      # real mails labelled by the student (or the assistant) before their labels replace the drafts as the test
+LABELS_STUDENT = "the student's own"
+LABELS_ASSISTANT = "labelled by an AI assistant from the written definitions, without seeing any model's answer"
+LABELS_DRAFT = "drafts not yet checked by the student"
 MIN_ACT_EACH = 20       # added and dismissed decisions each, before real decisions are worth training on
 
 
@@ -52,14 +57,19 @@ def real_sets(real: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     if not len(real):
         return real, real, {"mails": 0, "labelled": 0, "labels": "none", "decided": 0}
     labelled = real[real["kind"].notna()]
-    confirmed = labelled[labelled["kind_by"] == data.STUDENT]
-    use_confirmed = len(confirmed) >= MIN_CONFIRMED
-    chosen = confirmed if use_confirmed else labelled
+    student = labelled[labelled["kind_by"] == data.STUDENT]
+    assistant = labelled[labelled["kind_by"] == data.ASSISTANT]
+    if len(student) >= MIN_CONFIRMED:
+        chosen, who = student, LABELS_STUDENT
+    elif len(assistant) >= MIN_CONFIRMED:
+        chosen, who = assistant, LABELS_ASSISTANT
+    else:
+        chosen, who = labelled, LABELS_DRAFT
     decided = real[real["act"].notna()]
     added = int(decided["act"].sum())
-    summary = {"mails": int(len(real)), "labelled": int(len(chosen)),
-               "labels": "the student's own" if use_confirmed else "drafts not yet checked by the student",
-               "confirmed_by_student": int(len(confirmed)), "drafts": int(len(labelled) - len(confirmed)),
+    summary = {"mails": int(len(real)), "labelled": int(len(chosen)), "labels": who,
+               "confirmed_by_student": int(len(student)), "by_assistant": int(len(assistant)),
+               "drafts": int(len(labelled) - len(student) - len(assistant)),
                "decided": int(len(decided)), "added": added, "dismissed": int(len(decided) - added)}
     return chosen, decided, summary
 

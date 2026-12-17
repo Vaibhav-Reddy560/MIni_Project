@@ -11,12 +11,12 @@ import sys
 import docx
 from docx.oxml.ns import qn
 
-from common import mail_label_note, numbers
+from common import mail_label_note, numbers, test_count
 
 
 def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
     c = n["tr_cmp"]
-    note = mail_label_note(n)
+    note = mail_label_note(n, inside=True)
     sim = (f" On the simulated semester, where rain and peak-hour delays are larger, LightGBM was "
            f"{-n['sim_cmp']['planner']['mean_diff_min']:.1f} min a trip better than the planner (p < 0.001)." if "sim_cmp" in n else "")
     return {
@@ -67,8 +67,8 @@ def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
              ("Timetable: ", f"sessions F1 {n['tt_heldout_f1']:.3f} on {n['tt_heldout_n']} unseen styles, against "
               f"{n['tt_heldout_pathos_f1']:.3f} for PathOS's reader; both real timetables read fully "
               f"({n['tt_photos_sessions']} of {n['tt_photos_sessions']} sessions)."),
-             ("E-mail: ", f"{n['mail_real_acc']:.0%} of {n['mail_real_n']} real mails classified correctly{note} "
-              f"(macro-F1 {n['mail_real_f1']:.2f}; PathOS's rules {n['mail_real_rules_f1']:.2f}); held-out macro-F1 "
+             ("E-mail: ", f"{n['mail_real_acc']:.0%} of {n['mail_real_n']} real mails classified correctly "
+              f"(macro-F1 {n['mail_real_f1']:.2f}; PathOS's rules {n['mail_real_rules_f1']:.2f}{note}); held-out macro-F1 "
               f"{n['mail_syn_f1']:.2f}; details {n['mail_span_f1']:.2f} span F1. Active learning: 100 labels chosen by "
               f"uncertainty reach {n['mail_al_unc_100']:.2f}, 100 random ones {n['mail_al_rand_100']:.2f}."),
              ("Travel: ", f"on {n['tr_tested']} of the student's real trips, {n['tr_lightgbm']:.1f} min mean error against "
@@ -81,8 +81,9 @@ def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
         13: [("Final working model", ""),
              ("End to end: ", "the student's own week built from a timetable photo, live mail and PathOS's trips, "
               "with a leave-by time for every class and event."),
-             ("Checks: ", "dvc repro rebuilds everything; 38 unit tests pass; code, results and documents on GitHub."),
-             ("Labelling: ", "a labelling tool lets the student confirm the real-mail test labels themselves.")],
+             ("Checks: ", f"dvc repro rebuilds everything; {test_count()} unit tests pass; code, results and documents on GitHub."),
+             ("Labelling: ", "real test mails labelled blind from the written definitions of the four kinds; a "
+                             "labelling tool lets the student replace them with their own answers.")],
         14: [("Report writing and plagiarism check", ""),
              ("Report: ", "final project report and Review 2 presentation prepared from the saved results."),
              ("Plagiarism check: ", "the report to be run through the college's checker before submission.")],
@@ -90,12 +91,39 @@ def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
 
 
 def chunks(items: list[tuple[str, str]]) -> list[list[tuple[str, str]]]:
-    """One table row per two or three points, so no single row is taller than a page in any viewer."""
-    head, rest = items[0], items[1:]
-    if len(rest) <= 3:
-        return [[head] + rest]
-    groups = [rest[i:i + 2] for i in range(0, len(rest), 2)]
-    return [[head] + groups[0]] + groups[1:]
+    """Points split into table rows of at most LINES lines each (about CHARS characters a line in the
+    description column), so no row is taller than some viewers will draw it."""
+    lines = lambda item: -(-len(item[0] + item[1]) // CHARS)
+    rows, current, used = [], [], 0
+    for item in _split_long(items, lines):
+        if current and used + lines(item) > LINES:
+            rows.append(current)
+            current, used = [], 0
+        current.append(item)
+        used += lines(item)
+    return rows + [current]
+
+
+CHARS, LINES = 36, 7
+
+
+def _split_long(items, lines):
+    """A point too long for one row goes on in the next, split between sentences."""
+    out = []
+    for lead, text in items:
+        if lines((lead, text)) <= LINES:
+            out.append((lead, text))
+            continue
+        piece = ""
+        for sentence in text.replace("; ", ";\0").replace(". ", ".\0").split("\0"):
+            trial = f"{piece} {sentence}".strip()
+            if piece and lines((lead, trial)) > LINES:
+                out.append((lead, piece))
+                lead, piece = "", sentence
+            else:
+                piece = trial
+        out.append((lead, piece))
+    return out
 
 
 def _write(cell, model_tcpr, model_p, items) -> None:

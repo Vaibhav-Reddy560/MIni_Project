@@ -118,10 +118,12 @@ Single tasks:
 * **Synthetic training data** — timetables are drawn (`timetable/synth.py`) and an inbox generated
   (`mail/synth.py`) with exact labels. The mail generator shares no wording or senders with the real
   mail used for testing, and both generators hold out whole templates, fonts and layouts for testing.
-* **Labels** — `labels/mail_kinds.csv` holds the kinds of real mail: drafts, and the student's own
-  answers from `ontime label-mail`, which shows each mail without any proposed answer (drafts first,
-  then a random sample) and saves every answer at once. The student's labels are used once there are
-  30; until then the drafts are, and every result says which. `ontime mail --evaluate` scores the
+* **Labels** — `labels/mail_kinds.csv` holds the kinds of real mail. The 148 used now were labelled
+  blind by an AI assistant from the written definitions, seeing only each mail's sender, subject and
+  summary, never a draft or a model's answer; the rules it applied are in `docs/labelling_rules.md`.
+  `ontime label-mail` lets the student give their own answers (it shows each mail without any proposed
+  answer and saves every answer at once). The student's labels win once there are 30 of them, then the
+  assistant's, then the old drafts, and every result says whose labels it is scored against. `ontime mail --evaluate` scores the
   saved models on them again without retraining. `ontime mail` writes `labels/mail_to_label_next.csv`: the real mail the model is least sure of, to
   label next. Real timetable photos go in `data/raw/timetable_photos/` as `name.jpg` with `name.json`
   holding `{"sessions": [{"weekday": 2, "start": 540, "end": 595, "subject": "DL", "room": "CR-3"}]}`
@@ -136,8 +138,11 @@ Single tasks:
   more college days (PathOS has logged arrivals at college only since 30 October: 18 usable mornings),
   so their results come from the simulated semester until there are 40 mornings and 30 leg
   boundaries. The NYC taxi check is real data.
-* **Real mail is a small test**: 35 mails whose labels are drafts not yet checked by the student
-  (`ontime label-mail`, then `ontime mail --evaluate`). Of 307 real add/dismiss decisions only 5 are
+* **Real mail is labelled by an AI assistant, not the student**: 148 mails, labelled blind from the
+  written definitions. The model gets 77% right: it finds every event, but reads many newsletters as
+  updates and placement-cell job posts as events. The assistant also helped write the synthetic mail,
+  so the score may be a little higher than against the student's own labels (`ontime label-mail`,
+  then `ontime mail --evaluate`). Of 307 real add/dismiss decisions only 5 are
   "added": too few to learn from (real decisions join the act head's training once both answers
   have 20), so for now they are only a test.
 * **Two real timetables so far** (`data/raw/timetable_photos/`): the student's own BMSCE timetable,
@@ -232,16 +237,16 @@ What each fix bought, on the same held-out images (the failure analysis found mo
 
 ### 2 · Reading mail
 
-Trained on 3260 synthetic mails; tested on 2377 written from held-out templates, and on 35 real mails (never trained on; labels: drafts not yet checked by the student).
+Trained on 3260 synthetic mails; tested on 2377 written from held-out templates, and on 148 real mails (never trained on; labels: labelled by an AI assistant from the written definitions, without seeing any model's answer).
 
 | Model | Real mail accuracy | Real macro-F1 | Validation macro-F1 | Held-out synthetic macro-F1 |
 |---|---|---|---|---|
-| pathos rules | 45.7% | 0.219 | 0.498 | 0.473 |
-| pathos on device model | 2.9% | 0.045 | — | 0.397 |
-| local llm zero shot | 37.1% | 0.362 | 0.411 | 0.464 |
-| local llm few shot | 34.3% | 0.318 | 0.500 | 0.569 |
-| tfidf logreg | 74.3% | 0.634 | 0.953 | 0.987 |
-| distilbert | 94.3% | 0.852 | 1.000 | 0.972 |
+| pathos rules | 46.6% | 0.307 | 0.498 | 0.473 |
+| pathos on device model | 31.8% | 0.299 | — | 0.397 |
+| local llm zero shot | 20.3% | 0.204 | 0.411 | 0.464 |
+| local llm few shot | 37.2% | 0.360 | 0.500 | 0.569 |
+| tfidf logreg | 76.4% | 0.673 | 0.953 | 0.987 |
+| distilbert | 77.0% | 0.701 | 1.000 | 0.972 |
 
 TF-IDF + DistilBERT ensemble: the weight chosen on validation mail was 0.0 on TF-IDF (DistilBERT alone did best). Validation mail (64, hand-written) guided error analysis, so its scores are optimistic; the real mail was never used to choose anything.
 

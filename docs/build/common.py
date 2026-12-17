@@ -3,6 +3,7 @@ says the same thing as RESULTS.md. Run the builders with any Python that has pyt
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,12 +51,21 @@ def numbers() -> dict:
     n["mail_real_n"] = real["distilbert"]["n"]
     n["mail_real_acc"] = real["distilbert"]["accuracy"]
     n["mail_real_f1"] = real["distilbert"]["macro_f1"]
+    cm = real["distilbert"].get("confusion")         # rows: true event, task, update, ignore
+    if cm:
+        kinds = ["event", "task", "update", "ignore"]
+        n["mail_real_count"] = {k: sum(cm[i]) for i, k in enumerate(kinds)}
+        n["mail_real_right"] = {k: cm[i][i] for i, k in enumerate(kinds)}
+        n["mail_real_as"] = {(kinds[i], kinds[j]): cm[i][j] for i in range(4) for j in range(4) if i != j}
     n["mail_real_rules_acc"] = real["pathos_rules"]["accuracy"]
     n["mail_real_rules_f1"] = real["pathos_rules"]["macro_f1"]
     n["mail_real_tfidf_f1"] = real["tfidf_logreg"]["macro_f1"]
     llm = [real[k] for k in ("local_llm_zero_shot", "local_llm_few_shot") if k in real]
     n["mail_real_llm_f1"] = max(v["macro_f1"] for v in llm) if llm else None
-    n["mail_labels_checked"] = m["real"].get("labels") == "the student's own"
+    who = m["real"].get("labels", "")
+    n["mail_labels_by"] = ("student" if who == "the student's own"
+                           else "assistant" if who.startswith("labelled by an AI assistant") else "draft")
+    n["mail_labels_checked"] = n["mail_labels_by"] != "draft"
     n["mail_syn_f1"] = m["kind"]["synthetic_heldout"]["distilbert"]["macro_f1"]
     n["mail_train"], n["mail_test"] = m["synthetic"]["train"], m["synthetic"]["test"]
     n["mail_span_f1"] = m["extraction"]["span_f1"]["ALL"]["f1"]
@@ -95,5 +105,25 @@ def numbers() -> dict:
     return n
 
 
-def mail_label_note(n: dict) -> str:
-    return "" if n["mail_labels_checked"] else " (labels still to be confirmed by the student)"
+def mail_label_note(n: dict, inside: bool = False) -> str:
+    """Who labelled the real test mail, as a parenthesis, or (inside=True) to go inside one."""
+    text = {"student": "",
+            "assistant": "labelled blind by an AI assistant from the written definitions",
+            }.get(n["mail_labels_by"], "labels still to be confirmed by the student")
+    return "" if not text else (f"; {text}" if inside else f" ({text})")
+
+
+def mail_errors(n: dict) -> str:
+    """The real-mail mistakes worth naming, from the confusion matrix."""
+    if "mail_real_as" not in n:
+        return ""
+    c, r, a = n["mail_real_count"], n["mail_real_right"], n["mail_real_as"]
+    return (f"It found {r['event']} of {c['event']} events. Most mistakes were mail to ignore read as updates "
+            f"({a[('ignore', 'update')]} of {c['ignore']}, mostly newsletters and product news) and tasks read as "
+            f"events ({a[('task', 'event')]} of {c['task']}, mostly placement-cell job posts).")
+
+
+def test_count() -> int:
+    """How many automated tests there are, so no document quotes an old count."""
+    tests = Path(__file__).resolve().parents[2] / "tests"
+    return sum(len(re.findall(r"^def test_", f.read_text(), re.M)) for f in tests.glob("test_*.py"))

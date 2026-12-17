@@ -1043,7 +1043,9 @@ def results_html() -> str:
         if act:
             chips.append(ui.chip(f"Will you act on it: AUC {act['roc_auc']:.2f}"))
         status = mail.get("real", {}).get("labels", "")
-        who = "labelled by you" if status == "the student's own" else "draft labels, not yet checked by you"
+        who = ("labelled by you" if status == "the student's own"
+               else "labelled blind by an AI assistant from the written definitions" if status.startswith("labelled by an AI")
+               else "draft labels, not yet checked by you")
         bullets = [f"Real test: {real['distilbert']['n']} of your mails, {who}, never trained on.",
                    "Trained on 3,000+ synthetic mails written to look like a Bengaluru student's inbox; senders in the real test were left out.",
                    ("Validation: 64 hand-written mails used to choose settings and find errors"

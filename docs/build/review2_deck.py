@@ -16,7 +16,7 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
-from common import FIGURES, load, mail_label_note, numbers
+from common import FIGURES, load, mail_label_note, numbers, test_count
 
 RED, BLUE, INK, GREY, CARD = RGBColor(0xC0, 0, 0), RGBColor(0, 0x48, 0x7E), RGBColor(0x1F, 0x1F, 0x1F), \
     RGBColor(0x59, 0x59, 0x59), RGBColor(0xF2, 0xF2, 0xF2)
@@ -166,7 +166,7 @@ def build(src: str, dst: str, screenshot: str | None = None) -> None:
         if shape.has_text_frame and "automated tests" in shape.text_frame.text:
             for p in shape.text_frame.paragraphs:
                 for r in p.runs:
-                    r.text = r.text.replace("34 automated tests", "38 automated tests")
+                    r.text = r.text.replace("34 automated tests", f"{test_count()} automated tests")
 
     # Implementation
     imp_tt = new_slide(prs, like, "Implementation – Timetable Recognition")
@@ -217,7 +217,7 @@ def build(src: str, dst: str, screenshot: str | None = None) -> None:
         ("For each: ", "a leave-by time from the P90 bound, the route (walk, auto, metro) and the fare."),
         ("Demo (Gradio, on the laptop): ", "My week, Timetable, Mail, Getting there, and How well it works."),
         ("One command: ", "ontime runs every step; dvc repro rebuilds data, models and results; MLflow logs "
-                          "every experiment; 38 automated tests."),
+                          f"every experiment; {test_count()} automated tests."),
         ("Privacy: ", "every model runs on the laptop; mail is read-only; PathOS is never changed."),
     ], size=16, gap=12)
     if screenshot:
@@ -266,6 +266,10 @@ def build(src: str, dst: str, screenshot: str | None = None) -> None:
         ("Details: ", f"span F1 {n['mail_span_f1']:.2f}; place right {fields['place']:.0%} and course {fields['course']:.0%} "
                       f"(PathOS's rules: {rules['place']:.0%} and {rules['course']:.0%})."),
         ("Real labels: ", f"{n['mail_real_n']} of the student's mails, never trained on{mail_label_note(n)}."),
+        ("Where it slips: ", f"newsletters read as updates ({n['mail_real_as'][('ignore', 'update')]} of "
+                             f"{n['mail_real_count']['ignore']}); job posts read as events ({n['mail_real_as'][('task', 'event')]} "
+                             f"of {n['mail_real_count']['task']}); every event found ({n['mail_real_right']['event']} of "
+                             f"{n['mail_real_count']['event']})."),
         ("Will the student act on it: ", f"AUC {n['mail_act_auc']:.2f} on held-out mail; on real mail only "
                                          f"{n['mail_added']} of {n['mail_decided']} decided mails were added, too few to judge."),
         ("General models ", "(PathOS's on-device model, the LLM) rarely say \"ignore\": they don't know what this "
