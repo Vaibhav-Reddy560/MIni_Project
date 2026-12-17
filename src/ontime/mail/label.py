@@ -56,8 +56,9 @@ def _save(path, message_id: str, kind: str | None) -> None:
 def _show(row: pd.Series, position: int, total: int) -> None:
     when = pd.Timestamp(row["received_at"]).strftime("%a %d %b %Y, %H:%M")
     print(f"\n─── {position} of {total} ─── {when}")
-    print(f"From:    {row['sender_name']} <{row['sender_address']}>")
-    print(f"Subject: {row['subject']}")
+    one_line = lambda value: " ".join(str(value).split())       # subjects can carry line breaks
+    print(f"From:    {one_line(row['sender_name'])} <{row['sender_address']}>")
+    print(f"Subject: {one_line(row['subject'])}")
     summary = str(row["body"]).strip()
     if summary:
         print(textwrap.fill(summary, width=100, initial_indent="Summary: ", subsequent_indent="         "))
