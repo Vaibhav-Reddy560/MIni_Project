@@ -18,8 +18,8 @@
     "synthetic_heldout": {
       "pathos_rules": {
         "n": 2377,
-        "accuracy": 0.5742532604122844,
-        "macro_f1": 0.47342474575800364,
+        "accuracy": 0.580143037442154,
+        "macro_f1": 0.48150525290381196,
         "ignore_recall": 0.9647532729103726,
         "confusion": [
           [
@@ -30,8 +30,8 @@
           ],
           [
             0,
-            157,
-            78,
+            171,
+            64,
             244
           ],
           [
@@ -180,8 +180,8 @@
     "validation": {
       "pathos_rules": {
         "n": 64,
-        "accuracy": 0.546875,
-        "macro_f1": 0.4979251012145749,
+        "accuracy": 0.515625,
+        "macro_f1": 0.47356508226073446,
         "ignore_recall": 0.8333333333333334,
         "confusion": [
           [
@@ -191,9 +191,9 @@
             7
           ],
           [
-            1,
-            9,
-            2,
+            0,
+            7,
+            5,
             1
           ],
           [
@@ -338,7 +338,7 @@
           ]
         ],
         "well_formed_pct": 100.0,
-        "seconds_per_mail": 0.11306297779083252
+        "seconds_per_mail": 0.10105633735656738
       },
       "local_llm_few_shot": {
         "n": 64,
@@ -372,7 +372,7 @@
           ]
         ],
         "well_formed_pct": 100.0,
-        "seconds_per_mail": 0.27642345428466797
+        "seconds_per_mail": 0.2866659164428711
       }
     },
     "real": {
@@ -568,41 +568,41 @@
           ]
         ],
         "well_formed_pct": 100.0,
-        "seconds_per_mail": 0.08681011199951172
+        "seconds_per_mail": 0.09604239463806152
       },
       "local_llm_few_shot": {
         "n": 148,
-        "accuracy": 0.3716216216216216,
-        "macro_f1": 0.36020651803556136,
-        "ignore_recall": 0.07317073170731707,
+        "accuracy": 0.2905405405405405,
+        "macro_f1": 0.29695652538448536,
+        "ignore_recall": 0.036585365853658534,
         "confusion": [
           [
-            16,
+            12,
             0,
+            5,
+            0
+          ],
+          [
+            6,
+            5,
+            4,
+            0
+          ],
+          [
+            8,
             1,
-            0
+            23,
+            2
           ],
           [
-            9,
-            4,
-            2,
-            0
-          ],
-          [
-            4,
-            0,
-            29,
-            1
-          ],
-          [
-            35,
-            4,
-            37,
-            6
+            24,
+            7,
+            48,
+            3
           ]
         ],
         "well_formed_pct": 100.0,
-        "seconds_per_mail": 0.26798760890960693
+        "seconds_per_mail": 0.2803065776824951
       }
     },
     "synthetic_heldout_sample": {
@@ -638,39 +638,7 @@
           ]
         ],
         "well_formed_pct": 100.0,
-        "seconds_per_mail": 0.1099780797958374
-      },
-      "distilbert": {
-        "n": 150,
-        "accuracy": 0.96,
-        "macro_f1": 0.956439393939394,
-        "ignore_recall": 0.9833333333333333,
-        "confusion": [
-          [
-            25,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
-            25,
-            4,
-            0
-          ],
-          [
-            0,
-            0,
-            35,
-            1
-          ],
-          [
-            0,
-            1,
-            0,
-            59
-          ]
-        ]
+        "seconds_per_mail": 0.094840407371521
       },
       "local_llm_few_shot": {
         "n": 150,
@@ -704,7 +672,39 @@
           ]
         ],
         "well_formed_pct": 100.0,
-        "seconds_per_mail": 0.27776801586151123
+        "seconds_per_mail": 0.27209579944610596
+      },
+      "distilbert": {
+        "n": 150,
+        "accuracy": 0.96,
+        "macro_f1": 0.956439393939394,
+        "ignore_recall": 0.9833333333333333,
+        "confusion": [
+          [
+            25,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            25,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            35,
+            1
+          ],
+          [
+            0,
+            1,
+            0,
+            59
+          ]
+        ]
       }
     }
   },
@@ -712,11 +712,13 @@
     "synthetic_heldout": {
       "tfidf_logreg": {
         "n": 2377,
+        "positives": 714,
         "roc_auc": 0.8926011174162991,
         "precision_at_k": 0.7394957983193278
       },
       "distilbert": {
         "n": 2377,
+        "positives": 714,
         "roc_auc": 0.9019965773441067,
         "precision_at_k": 0.7408963585434174
       }
@@ -791,6 +793,72 @@
       }
     }
   },
+  "real_by_sender": {
+    "sender_in_training": {
+      "n": 42,
+      "accuracy": 0.8809523809523809,
+      "macro_f1": 0.8288634658664666,
+      "ignore_recall": 0.9545454545454546,
+      "confusion": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          3,
+          0
+        ],
+        [
+          0,
+          1,
+          13,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          21
+        ]
+      ]
+    },
+    "sender_not_in_training": {
+      "n": 106,
+      "accuracy": 0.7264150943396226,
+      "macro_f1": 0.6654172050487928,
+      "ignore_recall": 0.6666666666666666,
+      "confusion": [
+        [
+          16,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          3,
+          0,
+          2
+        ],
+        [
+          1,
+          0,
+          18,
+          1
+        ],
+        [
+          5,
+          0,
+          15,
+          40
+        ]
+      ]
+    }
+  },
   "ensemble_weight_tfidf": 0.0,
   "ensemble_validation_macro_f1": {
     "0.0": 1.0,
@@ -830,5 +898,6 @@
       "260": 0.991
     }
   },
-  "active_learning_figure": "/Volumes/Extra Storage/Projects/Will I Be On Time/reports/figures/mail_active_learning.png"
+  "active_learning_figure": "/Volumes/Extra Storage/Projects/Will I Be On Time/reports/figures/mail_active_learning.png",
+  "label_next": "/Volumes/Extra Storage/Projects/Will I Be On Time/labels/mail_to_label_next.csv"
 }

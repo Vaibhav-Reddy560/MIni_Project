@@ -109,20 +109,27 @@ def cmd_timetable(args):
     from . import tracking
 
     sessions, _ = sources.weekly_sessions()
-    two_rounds = args.rounds >= 2 and not args.no_retrain
-    results = pipeline.run(args.n, args.test, args.epochs, real_sessions=sessions, engine=args.engine,
-                           regenerate=not args.keep_data, retrain=not args.no_retrain, evaluate=not two_rounds)
-    if two_rounds:
-        # Round 2, from the failure analysis: fine-tune the table detector, then continue the
-        # structure model on harder pages (monospace fonts, sparse ruling, a second table).
-        print("  round 2: table detector and harder pages…")
-        pipeline.improve()
+    two_rounds = args.rounds >= 2
+    if args.no_retrain:
+        # the saved models scored again on the saved test sets: no new data, no training
         results = pipeline.run(args.n, args.test, args.epochs, engine=args.engine, regenerate=False, retrain=False)
+    else:
+        results = pipeline.run(args.n, args.test, args.epochs, real_sessions=sessions, engine=args.engine,
+                               regenerate=not args.keep_data, retrain=True, evaluate=not two_rounds)
+        if two_rounds:
+            # Round 2, from the failure analysis: fine-tune the table detector, then continue the
+            # structure model on harder pages (monospace fonts, sparse ruling, a second table).
+            print("  round 2: table detector and harder pages…")
+            pipeline.improve()
+            results = pipeline.run(args.n, args.test, args.epochs, engine=args.engine, regenerate=False, retrain=False)
+    if two_rounds:
         results["round_2"] = {"detector": "fine-tuned on 3000 drawn pages, 4 epochs",
                               "structure": "continued from round 1 for 4 epochs at lr 3e-5 on 3000 harder pages"}
         tracking.save_metrics("timetable", results)
         print("  what each step bought…")
         pipeline.ablation(engine=args.engine)
+        print("  what reading ruled grids off their printed lines adds…")
+        pipeline.lines_ablation(engine=args.engine)
     pipeline.print_summary(results)
     pipeline.example_figure()
 
@@ -257,7 +264,9 @@ def cmd_report(args):
 
 def cmd_all(args):
     for step, fn, ns in (("simulate", cmd_simulate, argparse.Namespace(seed=config.SEED)),
-                         ("travel", cmd_travel, argparse.Namespace(source="auto", nyc=True, nyc_month="2025-01")),
+                         # simulated first: its results are kept; the real trips then replace the journey model
+                         ("travel, simulated semester", cmd_travel, argparse.Namespace(source="simulated", nyc=False, nyc_month="2025-01")),
+                         ("travel, real trips", cmd_travel, argparse.Namespace(source="auto", nyc=True, nyc_month="2025-01")),
                          ("mail", cmd_mail, argparse.Namespace(n=6000, epochs=4, no_llm=False)),
                          ("timetable", cmd_timetable, argparse.Namespace(n=2500, test=150, epochs=6, engine="auto",
                                                                          keep_data=False, no_retrain=False, rounds=2))):

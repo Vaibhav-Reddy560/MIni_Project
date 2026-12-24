@@ -1,0 +1,221 @@
+# The full pipeline, run from scratch on 24-25 Dec 2026 with `dvc repro` (every model retrained).
+
+Running stage 'simulate':
+> .venv/bin/ontime simulate
+Simulated 168 trips, 144 in the journey log, 114 receipts; 33% of 70 mornings late → data/interim/simulated/export
+Generating lock file 'dvc.lock'
+Updating lock file 'dvc.lock'
+
+Running stage 'travel':
+> .venv/bin/ontime travel --source simulated && .venv/bin/ontime travel --nyc
+Journey time — simulated semester: 144 trips, 100 tested over 10 weeks (walk-forward)
+  planner        MAE 10.43 min  RMSE 13.84  within ±5 min  33.0%  bias -9.09
+  pathos_rule    MAE  7.90 min  RMSE 10.19  within ±5 min  48.0%  bias +1.66
+  ridge          MAE  8.48 min  RMSE 10.91  within ±5 min  35.0%  bias +1.57
+  random_forest  MAE  6.70 min  RMSE  9.23  within ±5 min  54.0%  bias +1.46
+  lightgbm_all_features MAE  6.89 min  RMSE  9.11  within ±5 min  50.0%  bias +0.05
+  lightgbm       MAE  6.58 min  RMSE  8.53  within ±5 min  50.0%  bias -0.16
+  p90_raw        P90 coverage  80.0%
+  p90            P90 coverage  94.0%
+  LightGBM vs planner        -3.85 min per trip, 95% CI [-5.49, -2.25], Wilcoxon p 0.000  (significant)
+  LightGBM vs pathos_rule    -1.32 min per trip, 95% CI [-2.37, -0.31], Wilcoxon p 0.022  (significant)
+  LightGBM vs random_forest  -0.13 min per trip, 95% CI [-0.79, +0.52], Wilcoxon p 0.708
+  ablations (LightGBM MAE): {"all features": 6.89, "without weather": 7.26, "without calendar": 6.79, "without route history": 6.5, "planned time only": 7.24}
+  top SHAP features: ['planned_kmh', 'peak', 'temperature', 'rain_mm', 'weekday', 'hour_cos']
+Fares — simulated semester: 114 receipts, 89 predicted walk-forward
+  tariff_only  MAE ₹  15.6  MAPE   9.7%  bias ₹ -13.1
+  pathos_rule  MAE ₹  12.4  MAPE   8.2%  bias ₹  -0.6
+  ridge        MAE ₹  12.4  MAPE   8.1%  bias ₹  -1.9
+  lightgbm     MAE ₹  11.9  MAPE   8.0%  bias ₹  -3.7
+  rule_corrected MAE ₹  13.8  MAPE   8.7%  bias ₹  +1.3
+Late arrival — simulated semester: 70 college days, 50 forecast walk-forward, 26% late
+  base_rate  Brier 0.216  log loss 0.623  AUC 0.598
+  two_step   Brier 0.159  log loss 0.480  AUC 0.767
+  direct     Brier 0.167  log loss 0.500  AUC 0.809
+Mid-trip — 49 leg boundaries: planner MAE 10.1 min, model 1.7 min, P90 coverage 92%
+Journey time — your real trips (168 from PathOS): 168 trips, 60 tested over 4 weeks (walk-forward)
+  planner        MAE  2.61 min  RMSE  3.81  within ±5 min  88.3%  bias +0.93
+  pathos_rule    MAE  2.91 min  RMSE  4.02  within ±5 min  85.0%  bias +1.00
+  ridge          MAE  2.70 min  RMSE  3.53  within ±5 min  86.7%  bias +1.13
+  random_forest  MAE  2.10 min  RMSE  2.65  within ±5 min  98.3%  bias +0.69
+  lightgbm_all_features MAE  2.38 min  RMSE  3.24  within ±5 min  93.3%  bias +0.81
+  lightgbm       MAE  2.19 min  RMSE  2.92  within ±5 min  95.0%  bias +0.41
+  p90_raw        P90 coverage  83.3%
+  p90            P90 coverage  96.7%
+  LightGBM vs planner        -0.42 min per trip, 95% CI [-1.03, +0.14], Wilcoxon p 0.556
+  LightGBM vs pathos_rule    -0.72 min per trip, 95% CI [-1.33, -0.15], Wilcoxon p 0.099
+  LightGBM vs random_forest  +0.08 min per trip, 95% CI [-0.26, +0.44], Wilcoxon p 0.735
+  ablations (LightGBM MAE): {"all features": 2.38, "without weather": 2.13, "without calendar": 2.32, "without route history": 2.19, "planned time only": 1.99}
+  top SHAP features: ['planned_minutes', 'planned_kmh', 'peak', 'temperature', 'straight_km', 'hour_sin']
+Fares — your real trips (168 from PathOS): 59 receipts, 34 predicted walk-forward
+  tariff_only  MAE ₹  40.6  MAPE  26.4%  bias ₹ -40.6
+  pathos_rule  MAE ₹  16.3  MAPE  10.9%  bias ₹  -2.0
+  ridge        MAE ₹  13.5  MAPE   8.4%  bias ₹  -9.8
+  lightgbm     MAE ₹  15.3  MAPE   9.9%  bias ₹  -9.1
+  rule_corrected MAE ₹  15.6  MAPE  10.4%  bias ₹  -1.2
+Late arrival skipped: 18 college mornings with a departure and an arrival: at least 40 are needed before a test of late arrivals means anything.
+Mid-trip skipped: fitted on your real trips (168 from PathOS), but 18 leg boundaries are too few to test (at least 30); the last test's results are kept.
+NYC taxi, 2025-01: trained on 194,517 trips (weeks 1-3), tested on 105,483 (week 4)
+  planned    MAE  7.18 min  MAPE  36.7%  within ±5 min  71.2%
+  neighbour  MAE  3.97 min  MAPE  29.0%  within ±5 min  77.1%
+  lightgbm   MAE  2.70 min  MAPE  18.7%  within ±5 min  86.5%
+  conformal P90 coverage 84.9%
+Updating lock file 'dvc.lock'
+
+Running stage 'mail':
+> .venv/bin/ontime mail
+  fine-tuning DistilBERT (two heads)…
+    epoch 1/4: loss 0.8824 (26s)
+    epoch 2/4: loss 0.2816 (22s)
+    epoch 3/4: loss 0.2536 (22s)
+    epoch 4/4: loss 0.2331 (22s)
+  training the detail extractor…
+    epoch 1/3: loss 0.4105 (12s)
+    epoch 2/3: loss 0.0032 (11s)
+    epoch 3/3: loss 0.0011 (11s)
+  asking a local LLM (Qwen/Qwen2.5-1.5B-Instruct)…
+  active-learning curve…
+Reading mail — synthetic train 3260, held-out test 2377; real mail 1732 (148 labelled — labelled by an AI assistant from the written definitions, without seeing any model's answer; 307 add/dismiss decisions, 5 added)
+  real mail, sender in training: 42 mails, accuracy 0.881
+  real mail, sender not in training: 106 mails, accuracy 0.726
+  kind, synthetic_heldout:
+    pathos_rules             accuracy 0.580  macro-F1 0.482  ignore recall 0.96
+    pathos_on_device_model   accuracy 0.419  macro-F1 0.397  ignore recall 0.00
+    tfidf_logreg             accuracy 0.990  macro-F1 0.987  ignore recall 1.00
+    distilbert               accuracy 0.974  macro-F1 0.972  ignore recall 0.98
+    ensemble                 accuracy 0.974  macro-F1 0.972  ignore recall 0.98
+  kind, validation:
+    pathos_rules             accuracy 0.516  macro-F1 0.474  ignore recall 0.83
+    tfidf_logreg             accuracy 0.953  macro-F1 0.953  ignore recall 1.00
+    distilbert               accuracy 1.000  macro-F1 1.000  ignore recall 1.00
+    ensemble                 accuracy 1.000  macro-F1 1.000  ignore recall 1.00
+    local_llm_zero_shot      accuracy 0.438  macro-F1 0.411  ignore recall 0.42  0.10 s/mail
+    local_llm_few_shot       accuracy 0.500  macro-F1 0.500  ignore recall 0.17  0.29 s/mail
+  kind, real:
+    pathos_rules             accuracy 0.466  macro-F1 0.307  ignore recall 0.77
+    pathos_on_device_model   accuracy 0.318  macro-F1 0.299  ignore recall 0.20
+    tfidf_logreg             accuracy 0.764  macro-F1 0.673  ignore recall 0.82
+    distilbert               accuracy 0.770  macro-F1 0.701  ignore recall 0.74
+    ensemble                 accuracy 0.770  macro-F1 0.701  ignore recall 0.74
+    local_llm_zero_shot      accuracy 0.203  macro-F1 0.204  ignore recall 0.11  0.10 s/mail
+    local_llm_few_shot       accuracy 0.291  macro-F1 0.297  ignore recall 0.04  0.28 s/mail
+  kind, synthetic_heldout_sample:
+    local_llm_zero_shot      accuracy 0.473  macro-F1 0.464  ignore recall 0.43  0.09 s/mail
+    local_llm_few_shot       accuracy 0.547  macro-F1 0.569  ignore recall 0.20  0.27 s/mail
+    distilbert               accuracy 0.960  macro-F1 0.956  ignore recall 0.98
+  act, synthetic_heldout: tfidf_logreg   AUC 0.893  precision@k 0.739
+  act, synthetic_heldout: distilbert     AUC 0.902  precision@k 0.741
+  act, real: tfidf_logreg   AUC 0.849  precision@k 0.000
+  act, real: distilbert     AUC 0.889  precision@k 0.000
+  extraction span F1: {'DATE': 0.963, 'TIME': 1.0, 'PLACE': 0.958, 'COURSE': 0.959, 'ALL': 0.968}
+  fields, rules                          {'date': 0.911, 'time': 1.0, 'place': 0.335, 'course': 0.0}
+  fields, distilbert_tagger              {'date': 0.999, 'time': 1.0, 'place': 0.954, 'course': 0.971}
+  fields, local_llm_zero_shot_sample     {'date': 0.878, 'time': 1.0, 'place': 0.846, 'course': 0.941}
+  fields, distilbert_tagger_same_sample  {'date': 1.0, 'time': 1.0, 'place': 0.923, 'course': 0.882}
+  active learning (random): {'20': 0.439, '40': 0.536, '60': 0.738, '80': 0.752, '100': 0.767, '120': 0.814, '140': 0.854, '160': 0.899, '180': 0.906, '200': 0.915, '220': 0.928, '240': 0.941, '260': 0.938}
+  active learning (uncertainty): {'20': 0.482, '40': 0.703, '60': 0.774, '80': 0.853, '100': 0.86, '120': 0.899, '140': 0.941, '160': 0.968, '180': 0.972, '200': 0.977, '220': 0.987, '240': 0.994, '260': 0.991}
+Updating lock file 'dvc.lock'
+
+Running stage 'timetable':
+> .venv/bin/ontime timetable
+  drawing 2500 training and 150 held-out timetables…
+  fine-tuning the Table Transformer…
+    epoch 1/6: loss 1.9366 (364s)
+    epoch 2/6: loss 1.0407 (350s)
+    epoch 3/6: loss 0.8674 (348s)
+    epoch 4/6: loss 0.7944 (346s)
+    epoch 5/6: loss 0.7533 (345s)
+    epoch 6/6: loss 0.7210 (346s)
+  round 2: table detector and harder pages…
+  drawing a fresh, more varied training set…
+    detector epoch 1/4: loss 1.0878 (454s)
+    detector epoch 2/4: loss 0.4879 (444s)
+    detector epoch 3/4: loss 0.3924 (433s)
+    detector epoch 4/4: loss 0.3549 (431s)
+    epoch 1/4: loss 0.7292 (408s)
+    epoch 2/4: loss 0.6797 (411s)
+    epoch 3/4: loss 0.6145 (408s)
+    epoch 4/4: loss 0.5965 (410s)
+  structure detection, pretrained vs fine-tuned…
+  reading the test timetables with every reader…
+  what each step bought…
+  v1_structure_pretrained_detector     synthetic_heldout  full F1 0.729  perfect 29/150
+  v1_structure_pretrained_detector     real_schedule      full F1 0.800  perfect 4/6
+  v1_structure_pretrained_detector     real_photos        full F1 1.000  perfect 2/2
+  v1_structure_finetuned_detector      synthetic_heldout  full F1 0.835  perfect 39/150
+  v1_structure_finetuned_detector      real_schedule      full F1 0.889  perfect 4/6
+  v1_structure_finetuned_detector      real_photos        full F1 1.000  perfect 2/2
+  v2_structure_finetuned_detector      synthetic_heldout  full F1 0.854  perfect 47/150
+  v2_structure_finetuned_detector      real_schedule      full F1 0.902  perfect 4/6
+  v2_structure_finetuned_detector      real_photos        full F1 1.000  perfect 2/2
+  what reading ruled grids off their printed lines adds…
+  synthetic_heldout  structure_model_only   F1 0.848  perfect 39/150
+  synthetic_heldout  with_ruled_lines       F1 0.854  perfect 47/150
+  real_schedule      structure_model_only   F1 0.902  perfect 4/6
+  real_schedule      with_ruled_lines       F1 0.902  perfect 4/6
+  real_photos        structure_model_only   F1 0.610  perfect 0/2
+  real_photos        with_ruled_lines       F1 1.000  perfect 2/2
+Reading the timetable — trained on 2500 drawn timetables for 6 epochs; OCR: vision
+  structure (pretrained): {'row_precision': 0.685, 'row_recall': 0.71, 'column_precision': 0.883, 'column_recall': 0.922, 'spanning_precision': 0.359, 'spanning_recall': 0.225}
+  structure (finetuned): {'row_precision': 0.998, 'row_recall': 0.996, 'column_precision': 0.983, 'column_recall': 0.998, 'spanning_precision': 0.887, 'spanning_recall': 0.884}
+  synthetic_heldout:
+    pathos_reader    sessions F1 0.479 (slots 0.600)  rooms 0.94  perfect 3/150  0.6 s/img
+    tatr_pretrained  sessions F1 0.726 (slots 0.803)  rooms 0.95  perfect 30/150  1.0 s/img  flagged 160 (131 wrong)
+    tatr_finetuned   sessions F1 0.854 (slots 0.927)  rooms 0.96  perfect 47/150  0.9 s/img  flagged 75 (49 wrong)
+  real_schedule:
+    pathos_reader    sessions F1 0.726 (slots 0.745)  rooms 1.00  perfect 2/6  0.6 s/img
+    tatr_pretrained  sessions F1 0.873 (slots 0.918)  rooms 0.96  perfect 4/6  1.0 s/img  flagged 0 (0 wrong)
+    tatr_finetuned   sessions F1 0.902 (slots 0.924)  rooms 0.93  perfect 4/6  0.8 s/img  flagged 2 (1 wrong)
+  real_photos:
+    pathos_reader    sessions F1 0.960 (slots 1.000)  rooms 1.00  perfect 1/2  1.3 s/img
+    tatr_pretrained  sessions F1 1.000 (slots 1.000)  rooms 0.88  perfect 2/2  1.2 s/img  flagged 0 (0 wrong)
+    tatr_finetuned   sessions F1 1.000 (slots 1.000)  rooms 0.88  perfect 2/2  0.9 s/img  flagged 0 (0 wrong)
+Updating lock file 'dvc.lock'
+
+To track the changes with git, run:
+
+	git add dvc.lock
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+
+# Then the timetable models scored again without retraining (`ontime timetable --no-retrain`), after the
+# parser fix that stops one digit being swapped for another, and with the round comparison read by the
+# structure model alone. These timetable results replace the ones above.
+
+  structure detection, pretrained vs fine-tuned…
+  reading the test timetables with every reader…
+  what each step bought…
+  v1_structure_pretrained_detector     synthetic_heldout  full F1 0.754  perfect 22/150
+  v1_structure_pretrained_detector     real_schedule      full F1 0.886  perfect 4/6
+  v1_structure_pretrained_detector     real_photos        full F1 0.564  perfect 0/2
+  v1_structure_finetuned_detector      synthetic_heldout  full F1 0.830  perfect 31/150
+  v1_structure_finetuned_detector      real_schedule      full F1 0.889  perfect 4/6
+  v1_structure_finetuned_detector      real_photos        full F1 0.564  perfect 0/2
+  v2_structure_finetuned_detector      synthetic_heldout  full F1 0.848  perfect 39/150
+  v2_structure_finetuned_detector      real_schedule      full F1 0.902  perfect 4/6
+  v2_structure_finetuned_detector      real_photos        full F1 0.610  perfect 0/2
+  what reading ruled grids off their printed lines adds…
+  synthetic_heldout  structure_model_only   F1 0.848  perfect 39/150
+  synthetic_heldout  with_ruled_lines       F1 0.854  perfect 47/150
+  real_schedule      structure_model_only   F1 0.902  perfect 4/6
+  real_schedule      with_ruled_lines       F1 0.902  perfect 4/6
+  real_photos        structure_model_only   F1 0.610  perfect 0/2
+  real_photos        with_ruled_lines       F1 1.000  perfect 2/2
+Reading the timetable — trained on 2500 drawn timetables for 6 epochs; OCR: vision
+  structure (pretrained): {'row_precision': 0.685, 'row_recall': 0.71, 'column_precision': 0.883, 'column_recall': 0.922, 'spanning_precision': 0.359, 'spanning_recall': 0.225}
+  structure (finetuned): {'row_precision': 0.998, 'row_recall': 0.996, 'column_precision': 0.983, 'column_recall': 0.998, 'spanning_precision': 0.887, 'spanning_recall': 0.884}
+  synthetic_heldout:
+    pathos_reader    sessions F1 0.479 (slots 0.600)  rooms 0.94  perfect 3/150  0.6 s/img
+    tatr_pretrained  sessions F1 0.726 (slots 0.803)  rooms 0.96  perfect 30/150  0.9 s/img  flagged 160 (131 wrong)
+    tatr_finetuned   sessions F1 0.854 (slots 0.927)  rooms 0.97  perfect 47/150  0.9 s/img  flagged 75 (49 wrong)
+  real_schedule:
+    pathos_reader    sessions F1 0.726 (slots 0.745)  rooms 1.00  perfect 2/6  0.6 s/img
+    tatr_pretrained  sessions F1 0.873 (slots 0.918)  rooms 0.96  perfect 4/6  0.8 s/img  flagged 0 (0 wrong)
+    tatr_finetuned   sessions F1 0.902 (slots 0.924)  rooms 0.93  perfect 4/6  0.7 s/img  flagged 2 (1 wrong)
+  real_photos:
+    pathos_reader    sessions F1 0.960 (slots 1.000)  rooms 1.00  perfect 1/2  1.3 s/img
+    tatr_pretrained  sessions F1 1.000 (slots 1.000)  rooms 0.92  perfect 2/2  0.9 s/img  flagged 0 (0 wrong)
+    tatr_finetuned   sessions F1 1.000 (slots 1.000)  rooms 0.92  perfect 2/2  0.8 s/img  flagged 0 (0 wrong)

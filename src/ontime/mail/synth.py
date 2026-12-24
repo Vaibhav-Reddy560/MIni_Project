@@ -48,8 +48,9 @@ PEOPLE = ["Ananya Rao", "Rohit Sharma", "Kavya N", "Arjun Menon", "Sneha Patil",
           "Meghana S", "Priya Iyer", "Aditya Kulkarni", "Nikhil Jain"]
 TEACHERS = ["Dr. Shobha G", "Prof. Ramesh K", "Dr. Lakshmi Narayan", "Prof. Anitha M", "Dr. Suresh Babu", "Prof. Deepa R"]
 ANNOUNCEMENT_OPENERS = ["Dear all,", "Students are informed that", "Hello everyone,", "Attention all students:", "Dear class,"]
-# Brands and senders deliberately exclude every sender in the hand-labelled real mail, so the real
-# test stays unseen.
+# No real mail is ever trained on. Common senders (the college, Google Classroom, LinkedIn, Uber,
+# BookMyShow) appear here as in any student's inbox, so the real-mail test is also scored separately
+# for senders this generator uses and for the rest (pipeline.by_sender).
 BRANDS = [("Zomato", "noreply@zomato.com"), ("Myntra", "offers@myntra.com"), ("Flipkart", "offers@flipkart.com"),
           ("Ajio", "ajio@ajio.com"), ("Croma", "deals@croma.com"), ("Domino's", "offers@dominos.co.in"),
           ("Lenskart", "hello@lenskart.com"), ("BookMyShow", "offers@bookmyshow.com"), ("Udemy", "no-reply@udemy.com"),

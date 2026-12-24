@@ -1,0 +1,192 @@
+schema: '2.0'
+stages:
+  simulate:
+    cmd: .venv/bin/ontime simulate
+    deps:
+    - path: src/ontime/travel/planner.py
+      hash: md5
+      md5: 7d4eebaa8f416a9684482b9789561a32
+      size: 10995
+    - path: src/ontime/travel/simulate.py
+      hash: md5
+      md5: e127695e7db8b3db2e67f3209b0d60c9
+      size: 19897
+    outs:
+    - path: data/interim/simulated
+      hash: md5
+      md5: e540db3faf6433d4d091261f15ea6c06.dir
+      size: 121656
+      nfiles: 10
+  travel:
+    cmd: .venv/bin/ontime travel --source simulated && .venv/bin/ontime travel 
+      --nyc
+    deps:
+    - path: configs/emissions.yaml
+      hash: md5
+      md5: 3cbc3c76a002ee069e90647007525c37
+      size: 1180
+    - path: data/interim/simulated
+      hash: md5
+      md5: e540db3faf6433d4d091261f15ea6c06.dir
+      size: 121656
+      nfiles: 10
+    - path: src/ontime/travel
+      hash: md5
+      md5: 83029e844f56b26ac5ebe1353a47fd0e.dir
+      size: 306106
+      nfiles: 22
+    outs:
+    - path: models/travel
+      hash: md5
+      md5: b7339f4c0bc6352f73c1688e27d45b52.dir
+      size: 852919
+      nfiles: 3
+    - path: reports/metrics/travel_fares.json
+      hash: md5
+      md5: cdae23d2adcb445e22155733658597a6
+      size: 902
+    - path: reports/metrics/travel_journey.json
+      hash: md5
+      md5: fe28d55de6f2a98218c8d40b3b14d6b1
+      size: 4192
+    - path: reports/metrics/travel_journey_simulated.json
+      hash: md5
+      md5: a521f37bcafca873bda662b37d745773
+      size: 4118
+    - path: reports/metrics/travel_late.json
+      hash: md5
+      md5: 19413cebaaf66f5618ed9083bd72a6c8
+      size: 1823
+    - path: reports/metrics/travel_late_walk_forward.parquet
+      hash: md5
+      md5: b1d6cf7c19e69969b4862a7f66d6e746
+      size: 6177
+    - path: reports/metrics/travel_midtrip.json
+      hash: md5
+      md5: 9eac85964931659572e5f0746e884bcc
+      size: 306
+    - path: reports/metrics/travel_nyc.json
+      hash: md5
+      md5: 7706d9d3ac1b68fa7eb533513e824efe
+      size: 603
+    - path: reports/metrics/travel_walk_forward.parquet
+      hash: md5
+      md5: 959894b7286b18981a8e60820285bca9
+      size: 15803
+  mail:
+    cmd: .venv/bin/ontime mail
+    deps:
+    - path: labels/mail_kinds.csv
+      hash: md5
+      md5: b5993c1b4883b61ba405e3702d714d42
+      size: 10081
+    - path: labels/mail_validation.csv
+      hash: md5
+      md5: 055911f0174c9b8e2fc2a85e47ee8c5c
+      size: 11161
+    - path: src/ontime/mail
+      hash: md5
+      md5: 3600bfe64e2accc617b2b77b234e624c.dir
+      size: 283741
+      nfiles: 24
+    outs:
+    - path: models/mail
+      hash: md5
+      md5: 3eb63523204330ea57630cc4c9fe6b6c.dir
+      size: 528878169
+      nfiles: 10
+    - path: reports/metrics/mail.json
+      hash: md5
+      md5: ca4dabc5c995048358f69010a17c0104
+      size: 16363
+  timetable:
+    cmd: .venv/bin/ontime timetable
+    deps:
+    - path: src/ontime/timetable
+      hash: md5
+      md5: fa6b813d428ea144d9fe05d744a1cef2.dir
+      size: 306252
+      nfiles: 22
+    outs:
+    - path: data/processed/timetable
+      hash: md5
+      md5: a49fc620a3b94e429e59ea225f0d87a0.dir
+      size: 539670445
+      nfiles: 6313
+    - path: models/timetable
+      hash: md5
+      md5: 0a26df6373b5ee0ad5e16ceea8bbfa12.dir
+      size: 346345315
+      nfiles: 6
+    - path: reports/metrics/timetable.json
+      hash: md5
+      md5: efcdc5c40684050a89b3c2f629366efb
+      size: 5723
+    - path: reports/metrics/timetable_ablation.json
+      hash: md5
+      md5: 7868f65dd6a8cb0785ea274968350798
+      size: 8269
+    - path: reports/metrics/timetable_lines.json
+      hash: md5
+      md5: 793d8cd571618219e7aa12dd9926f773
+      size: 2398
+  report:
+    cmd: .venv/bin/ontime report
+    deps:
+    - path: reports/metrics/mail.json
+      hash: md5
+      md5: ca4dabc5c995048358f69010a17c0104
+      size: 16363
+    - path: reports/metrics/timetable.json
+      hash: md5
+      md5: efcdc5c40684050a89b3c2f629366efb
+      size: 5723
+    - path: reports/metrics/timetable_ablation.json
+      hash: md5
+      md5: 7868f65dd6a8cb0785ea274968350798
+      size: 8269
+    - path: reports/metrics/timetable_lines.json
+      hash: md5
+      md5: 793d8cd571618219e7aa12dd9926f773
+      size: 2398
+    - path: reports/metrics/travel_fares.json
+      hash: md5
+      md5: cdae23d2adcb445e22155733658597a6
+      size: 902
+    - path: reports/metrics/travel_journey.json
+      hash: md5
+      md5: fe28d55de6f2a98218c8d40b3b14d6b1
+      size: 4192
+    - path: reports/metrics/travel_journey_simulated.json
+      hash: md5
+      md5: a521f37bcafca873bda662b37d745773
+      size: 4118
+    - path: reports/metrics/travel_late.json
+      hash: md5
+      md5: 19413cebaaf66f5618ed9083bd72a6c8
+      size: 1823
+    - path: reports/metrics/travel_late_walk_forward.parquet
+      hash: md5
+      md5: b1d6cf7c19e69969b4862a7f66d6e746
+      size: 6177
+    - path: reports/metrics/travel_midtrip.json
+      hash: md5
+      md5: 9eac85964931659572e5f0746e884bcc
+      size: 306
+    - path: reports/metrics/travel_nyc.json
+      hash: md5
+      md5: 7706d9d3ac1b68fa7eb533513e824efe
+      size: 603
+    - path: reports/metrics/travel_walk_forward.parquet
+      hash: md5
+      md5: 959894b7286b18981a8e60820285bca9
+      size: 15803
+    - path: src/ontime/report.py
+      hash: md5
+      md5: 83b764e55f10a6287bd50438da8a372f
+      size: 19479
+    outs:
+    - path: reports/RESULTS.md
+      hash: md5
+      md5: 1d5148f4302483241e9d6b22ab69b757
+      size: 7140

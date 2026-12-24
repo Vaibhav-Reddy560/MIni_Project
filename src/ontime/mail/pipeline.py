@@ -51,6 +51,16 @@ LABELS_DRAFT = "drafts not yet checked by the student"
 MIN_ACT_EACH = 20       # added and dismissed decisions each, before real decisions are worth training on
 
 
+def by_sender(frame: pd.DataFrame, pred: pd.Series, seen_domains: set) -> dict:
+    """Real-mail scores split by whether the synthetic training mail also uses the sender's domain
+    (the college, Google Classroom, LinkedIn, Uber…): no real mail is trained on, but a familiar sender
+    could still make a mail easier, so both halves are reported."""
+    seen = frame["sender_domain"].isin(seen_domains).to_numpy()
+    gold, guess = frame["kind"].to_numpy(), pd.Series(pred).to_numpy()
+    return {label: kind_scores(pd.Series(gold[mask]), pd.Series(guess[mask])) if mask.any() else {"n": 0}
+            for label, mask in (("sender_in_training", seen), ("sender_not_in_training", ~seen))}
+
+
 def real_sets(real: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """The real mail's two tests: kinds (the student's labels once there are enough, else the drafts,
     said so) and add/dismiss decisions. Neither is trained on unless the decisions are plentiful."""
@@ -119,6 +129,8 @@ def run(export: PathOSExport | None, n_synthetic: int = 6000, bert_epochs: int =
             if len(frame):
                 pred = bert.predict(frame)
                 results["kind"][name]["distilbert"] = kind_scores(frame["kind"], pred["kind_pred"])
+                if name == "real":
+                    results["real_by_sender"] = by_sender(frame, pred["kind_pred"], set(train["sender_domain"].dropna()))
                 tracker.metrics({f"{name}.accuracy": results["kind"][name]["distilbert"]["accuracy"],
                                  f"{name}.macro_f1": results["kind"][name]["distilbert"]["macro_f1"]})
         results["act"]["synthetic_heldout"]["distilbert"] = act_scores(test["act"], bert.predict(test)["p_act"])
@@ -217,7 +229,10 @@ def evaluate(export: PathOSExport, use_llm: bool = False) -> dict:
         if real_labelled["app_kind"].notna().any():
             scores["pathos_on_device_model"] = kind_scores(real_labelled["kind"], real_labelled["app_kind"])
         scores["tfidf_logreg"] = kind_scores(real_labelled["kind"], tfidf.predict(real_labelled)["kind_pred"])
-        scores["distilbert"] = kind_scores(real_labelled["kind"], bert.predict(real_labelled)["kind_pred"])
+        bert_pred = bert.predict(real_labelled)["kind_pred"]
+        scores["distilbert"] = kind_scores(real_labelled["kind"], bert_pred)
+        train, _, _ = data.synthetic_split(data.from_synthetic(6000, seed=config.SEED))
+        results["real_by_sender"] = by_sender(real_labelled, bert_pred, set(train["sender_domain"].dropna()))
         scores["ensemble"] = kind_scores(real_labelled["kind"], ensemble.predict(real_labelled)["kind_pred"])
         if use_llm:
             try:
@@ -243,6 +258,9 @@ def print_summary(results: dict) -> None:
     print(f"Reading mail — synthetic train {results['synthetic']['train']}, held-out test {results['synthetic']['test']}; "
           f"real mail {r['mails']} ({r['labelled']} labelled — {r.get('labels', 'hand-labelled')}; "
           f"{r['decided']} add/dismiss decisions, {r.get('added', '?')} added)")
+    for half, v in results.get("real_by_sender", {}).items():
+        if v.get("n"):
+            print(f"  real mail, {half.replace('_', ' ')}: {v['n']} mails, accuracy {v['accuracy']:.3f}")
     for test_name, models in results["kind"].items():
         print(f"  kind, {test_name}:")
         for name, v in models.items():

@@ -242,11 +242,21 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
+def _digit_swapped(a: str, b: str) -> bool:
+    """True when two spellings differ where both have digits: a different number, not a misreading."""
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b).get_opcodes():
+        if tag == "replace" and any(c.isdigit() for c in a[i1:i2]) and any(c.isdigit() for c in b[j1:j2]):
+            return True
+    return False
+
+
 def consensus(sessions: list[dict], threshold: float = 0.85) -> list[dict]:
     """Subjects repeat across a week, so a one-off misreading of a name ("Compiler Desgin") is
     snapped to the spelling the timetable uses most ("Compiler Design"). Only names of five letters
     or more, a letter apart at most, and never electives: among short codes a misreading and a
-    different subject ("ML" and "SML") can't be told apart, so those are left for a person to check."""
+    different subject ("ML" and "SML") can't be told apart, so those are left for a person to check.
+    One digit is never swapped for another: "MEL-CR-506" and "MEL-CR-508" are two rooms, not one
+    misread. A stray, dropped or letter-for-digit character ("Room 10g") is still corrected."""
     for key in ("subject", "room"):
         spellings = Counter(s[key] for s in sessions if s.get(key))
         ranked = [w for w, _ in spellings.most_common()]
@@ -258,6 +268,8 @@ def consensus(sessions: list[dict], threshold: float = 0.85) -> list[dict]:
                 if spellings[candidate] < 2 or candidate == value:
                     continue
                 a, b = _norm(value), _norm(candidate)
+                if _digit_swapped(a, b):
+                    continue
                 if a and b and min(len(a), len(b)) >= 5 and abs(len(a) - len(b)) <= 1 \
                         and difflib.SequenceMatcher(None, a, b).ratio() >= threshold:
                     s[key] = candidate

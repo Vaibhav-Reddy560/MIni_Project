@@ -99,3 +99,15 @@ def test_electives_and_places_split_out_of_a_cell():
         ("KDD", "MEL-CR-01, MEL-CR-02"), ("IOT", "MEL-CR-506"), ("ITSMF", "MBA-CR1")]
     assert parse.split_cell("PHY. LAB\n[PhysicsDept, Building\nNo. 19]") == ("PHY. LAB", "PhysicsDept, Building No. 19")
     assert parse.split_cell("DAV(P)\nMEL-LAB3\n(Prof. NM, Prof. RV)") == ("DAV lab", "MEL-LAB3")
+
+
+def test_one_off_misspellings_are_snapped_but_numbers_never_change():
+    week = [{"subject": "Compiler Design", "room": "MEL-CR-506"} for _ in range(3)]
+    week += [{"subject": "Compiler Desgin", "room": "MEL-CR-508"}]
+    week += [{"subject": "Operating Systems", "room": "Room 109"} for _ in range(3)]
+    week += [{"subject": "Operating Systems 1", "room": "Room 10g"}]
+    fixed = parse.consensus([dict(s) for s in week])
+    assert fixed[3]["subject"] == "Compiler Design"       # a misread letter is snapped to the usual spelling
+    assert fixed[3]["room"] == "MEL-CR-508"               # a different digit is a different room
+    assert fixed[-1]["subject"] == "Operating Systems"    # a stray digit (a ruling line read as 1) goes
+    assert fixed[-1]["room"] == "Room 109"                # a letter read for a digit is still corrected

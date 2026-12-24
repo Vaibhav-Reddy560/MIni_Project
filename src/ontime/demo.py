@@ -998,13 +998,17 @@ def results_html() -> str:
             steps = [("Microsoft's detector, round 1", "v1_structure_pretrained_detector"),
                      ("+ fine-tuned table detector", "v1_structure_finetuned_detector"),
                      ("+ round 2 on harder pages", "v2_structure_finetuned_detector")]
-            bullets.append("What each fix bought (F1): " + " → ".join(
-                f"{label} {ablation[key]['synthetic_heldout']['full_f1']:.3f}" for label, key in steps if key in ablation))
+            chain = [f"{label} {ablation[key]['synthetic_heldout']['full_f1']:.3f}" for label, key in steps if key in ablation]
+            ruled = (_load("timetable_lines") or {}).get("synthetic_heldout", {}).get("with_ruled_lines")
+            if ruled:
+                chain.append(f"+ grids read off printed lines {ruled['full_f1']:.3f}")
+            bullets.append("What each fix bought (F1): " + " → ".join(chain))
             last = ablation.get("v2_structure_finetuned_detector", {}).get("synthetic_heldout", {}).get("breakdown", {})
             first = ablation.get("v1_structure_pretrained_detector", {}).get("synthetic_heldout", {}).get("breakdown", {})
             if last and first:
+                from .report import few_lines
                 bullets.append(f"Monospace font: {first['font']['Courier New']['mean_f1']:.2f} → {last['font']['Courier New']['mean_f1']:.2f}; "
-                               f"only horizontal lines: {first['lines']['horizontal']['mean_f1']:.2f} → {last['lines']['horizontal']['mean_f1']:.2f}; "
+                               f"few or no printed lines: {few_lines(first['lines']):.2f} → {few_lines(last['lines']):.2f}; "
                                f"with a faculty table: {first['faculty_table']['True']['mean_f1']:.2f} → {last['faculty_table']['True']['mean_f1']:.2f}.")
         structure = tt.get("structure", {})
         if structure.get("finetuned"):

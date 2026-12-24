@@ -70,19 +70,32 @@ def timetable_section(m: dict) -> list[str]:
         steps = [("Round 1 structure, Microsoft's table detector", "v1_structure_pretrained_detector"),
                  ("Round 1 structure, fine-tuned table detector", "v1_structure_finetuned_detector"),
                  ("Round 2 structure, fine-tuned table detector", "v2_structure_finetuned_detector")]
-        out.append("What each fix bought, on the same held-out images (the failure analysis found monospace fonts, "
-                   "tables ruled only horizontally and pages with a second, faculty table to be the weak cases):\n")
-        out.append("| Step | Sessions F1 | Perfect | Courier New | Horizontal lines only | With a faculty table |")
-        out.append("|---|---|---|---|---|---|")
+        out.append("What each fix bought, on the same held-out images, with every table read by the structure model "
+                   "(the failure analysis found monospace fonts, tables with few or no printed lines and pages with a "
+                   "second, faculty table to be the weak cases):\n")
+        out.append("| Step | Sessions F1 | Perfect | Courier New | Fully ruled | Few or no lines | With a faculty table |")
+        out.append("|---|---|---|---|---|---|---|")
         for label, key in steps:
             if key not in ab:
                 continue
             h = ab[key]["synthetic_heldout"]
             b = h["breakdown"]
             out.append(f"| {label} | {h['full_f1']:.3f} | {h['perfect']}/{h['timetables']} | {b['font']['Courier New']['mean_f1']:.2f} | "
-                       f"{b['lines']['horizontal']['mean_f1']:.2f} | {b['faculty_table']['True']['mean_f1']:.2f} |")
+                       f"{b['lines']['all']['mean_f1']:.2f} | {few_lines(b['lines']):.2f} | {b['faculty_table']['True']['mean_f1']:.2f} |")
+        if ln and "synthetic_heldout" in ln:
+            lr, by = ln["synthetic_heldout"]["with_ruled_lines"], ln["synthetic_heldout"]["by_ruling"]
+            rest = {k: {"n": v["n"], "mean_f1": v["with_ruled_lines"]} for k, v in by.items()}
+            out.append(f"| + grid read off the printed lines (final) | {lr['full_f1']:.3f} | {lr['perfect']}/{lr['timetables']} | — | "
+                       f"{by['all']['with_ruled_lines']:.2f} | {few_lines(rest):.2f} | — |")
         out.append("")
     return out
+
+
+def few_lines(lines: dict) -> float:
+    """Mean F1 over the tables with few or no printed lines (horizontal rules only, an outer border and
+    header rule only, or none), weighted by how many of each there are."""
+    groups = [lines[k] for k in ("horizontal", "outer_and_header", "none") if k in lines]
+    return sum(g["n"] * g["mean_f1"] for g in groups) / sum(g["n"] for g in groups)
 
 
 def _p(p: float) -> str:

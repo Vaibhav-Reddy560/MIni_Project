@@ -237,7 +237,9 @@ def improve(n_train: int = 3000, detector_epochs: int = 4, structure_epochs: int
 def ablation(engine: str = "auto", limit: int | None = None) -> dict:
     """What each round-2 change bought, on the same held-out images: the first fine-tuned structure
     model with Microsoft's detector, then with the fine-tuned detector, then the round-2 structure
-    model. Per-image F1 is broken down by the things the failure analysis pointed at."""
+    model. Per-image F1 is broken down by the things the failure analysis pointed at. Every table is
+    read by the structure model alone, so each row shows what its model change bought; what reading
+    ruled grids off their printed lines adds on top is measured separately, by lines_ablation."""
     import statistics
 
     v1 = config.MODELS / "timetable" / "tatr-timetable-v1"
@@ -246,6 +248,7 @@ def ablation(engine: str = "auto", limit: int | None = None) -> dict:
                ("v2_structure_finetuned_detector", reader.FINETUNED, True)]
     sets = test_sets()
     out: dict = {}
+    reader.USE_RULED_LINES = False
     for name, folder, finetuned_detector in configs:
         if not (folder / "config.json").exists():
             continue
@@ -285,6 +288,7 @@ def ablation(engine: str = "auto", limit: int | None = None) -> dict:
     from . import preprocess
     preprocess.USE_FINETUNED_DETECTOR = True
     preprocess._detector.cache_clear()
+    reader.USE_RULED_LINES = True
     tracking.save_metrics("timetable_ablation", out)
     return out
 

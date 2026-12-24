@@ -1,91 +1,96 @@
 {
   "synthetic_heldout": {
     "structure_model_only": {
-      "full_f1": 0.8546795235394214,
-      "perfect": 37,
+      "full_f1": 0.8484367920253738,
+      "perfect": 39,
       "timetables": 150,
-      "room_accuracy": 0.9641495041952708,
+      "room_accuracy": 0.969313387034906,
       "grid_from": {
         "structure model": 150
       }
     },
     "with_ruled_lines": {
-      "full_f1": 0.8696143842587357,
-      "perfect": 50,
+      "full_f1": 0.8537468870273942,
+      "perfect": 47,
       "timetables": 150,
-      "room_accuracy": 0.9617668893838159,
+      "room_accuracy": 0.9696624952597649,
       "grid_from": {
-        "ruling lines": 96,
-        "structure model": 54
+        "ruling lines": 65,
+        "structure model": 85
       }
     },
     "by_ruling": {
       "all": {
-        "structure_model_only": 0.877,
-        "with_ruled_lines": 0.904,
-        "n": 96
-      },
-      "outer_and_header": {
-        "structure_model_only": 0.871,
-        "with_ruled_lines": 0.871,
-        "n": 19
-      },
-      "none": {
-        "structure_model_only": 0.804,
-        "with_ruled_lines": 0.804,
-        "n": 17
+        "structure_model_only": 0.881,
+        "with_ruled_lines": 0.896,
+        "n": 65
       },
       "horizontal": {
+        "structure_model_only": 0.84,
+        "with_ruled_lines": 0.84,
+        "n": 29
+      },
+      "none": {
+        "structure_model_only": 0.867,
+        "with_ruled_lines": 0.867,
+        "n": 33
+      },
+      "outer_and_header": {
         "structure_model_only": 0.743,
         "with_ruled_lines": 0.743,
-        "n": 18
+        "n": 23
       }
     }
   },
   "real_schedule": {
     "structure_model_only": {
-      "full_f1": 0.9465648854961831,
+      "full_f1": 0.9015151515151515,
       "perfect": 4,
       "timetables": 6,
-      "room_accuracy": 1.0,
+      "room_accuracy": 0.9666666666666667,
       "grid_from": {
         "structure model": 6
       }
     },
     "with_ruled_lines": {
-      "full_f1": 0.9465648854961831,
+      "full_f1": 0.9015151515151515,
       "perfect": 4,
       "timetables": 6,
-      "room_accuracy": 1.0,
+      "room_accuracy": 0.9333333333333333,
       "grid_from": {
-        "ruling lines": 4,
-        "structure model": 2
+        "ruling lines": 3,
+        "structure model": 3
       }
     },
     "by_ruling": {
       "all": {
         "structure_model_only": 1.0,
         "with_ruled_lines": 1.0,
-        "n": 4
+        "n": 3
+      },
+      "horizontal": {
+        "structure_model_only": 1.0,
+        "with_ruled_lines": 1.0,
+        "n": 1
       },
       "none": {
-        "structure_model_only": 0.78,
-        "with_ruled_lines": 0.78,
+        "structure_model_only": 0.9,
+        "with_ruled_lines": 0.9,
         "n": 1
       },
       "outer_and_header": {
-        "structure_model_only": 0.889,
-        "with_ruled_lines": 0.889,
+        "structure_model_only": 0.542,
+        "with_ruled_lines": 0.542,
         "n": 1
       }
     }
   },
   "real_photos": {
     "structure_model_only": {
-      "full_f1": 0.7951807228915663,
+      "full_f1": 0.6097560975609756,
       "perfect": 0,
       "timetables": 2,
-      "room_accuracy": 0.8695652173913043,
+      "room_accuracy": 1.0,
       "grid_from": {
         "structure model": 2
       }
@@ -94,7 +99,7 @@
       "full_f1": 1.0,
       "perfect": 2,
       "timetables": 2,
-      "room_accuracy": 0.88,
+      "room_accuracy": 0.92,
       "grid_from": {
         "ruling lines": 2
       }

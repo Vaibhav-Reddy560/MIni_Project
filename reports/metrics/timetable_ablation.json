@@ -1,331 +1,382 @@
 {
   "v1_structure_pretrained_detector": {
     "synthetic_heldout": {
-      "full_f1": 0.7573249832252292,
-      "slot_f1": 0.8255423842540819,
-      "room_accuracy": 0.9435215946843853,
-      "perfect": 23,
+      "full_f1": 0.7535480686165618,
+      "slot_f1": 0.8093298778230285,
+      "room_accuracy": 0.9631129104813315,
+      "perfect": 22,
       "timetables": 150,
-      "mean_image_f1": 0.718,
+      "mean_image_f1": 0.698,
       "breakdown": {
         "font": {
           "Verdana": {
             "n": 61,
-            "mean_f1": 0.839
+            "mean_f1": 0.762
           },
           "Georgia": {
             "n": 45,
-            "mean_f1": 0.839
+            "mean_f1": 0.807
           },
           "Courier New": {
             "n": 44,
-            "mean_f1": 0.428
+            "mean_f1": 0.498
           }
         },
         "lines": {
           "all": {
-            "n": 96,
-            "mean_f1": 0.808
-          },
-          "outer_and_header": {
-            "n": 19,
-            "mean_f1": 0.609
-          },
-          "none": {
-            "n": 17,
-            "mean_f1": 0.638
+            "n": 65,
+            "mean_f1": 0.842
           },
           "horizontal": {
-            "n": 18,
-            "mean_f1": 0.432
+            "n": 29,
+            "mean_f1": 0.619
+          },
+          "none": {
+            "n": 33,
+            "mean_f1": 0.612
+          },
+          "outer_and_header": {
+            "n": 23,
+            "mean_f1": 0.514
           }
         },
         "faculty_table": {
           "False": {
             "n": 113,
-            "mean_f1": 0.75
+            "mean_f1": 0.759
           },
           "True": {
             "n": 37,
-            "mean_f1": 0.62
+            "mean_f1": 0.511
           }
         }
       }
     },
     "real_schedule": {
-      "full_f1": 0.8957528957528957,
-      "slot_f1": 0.9343629343629343,
-      "room_accuracy": 0.9887640449438202,
-      "perfect": 2,
+      "full_f1": 0.8860759493670886,
+      "slot_f1": 0.8860759493670886,
+      "room_accuracy": 0.9876543209876543,
+      "perfect": 4,
       "timetables": 6,
-      "mean_image_f1": 0.893,
+      "mean_image_f1": 0.812,
       "breakdown": {
         "font": {
-          "Verdana": {
-            "n": 1,
-            "mean_f1": 0.791
-          },
-          "Courier New": {
-            "n": 2,
-            "mean_f1": 0.839
-          },
           "Times New Roman": {
             "n": 1,
             "mean_f1": 1.0
           },
           "Arial": {
+            "n": 2,
+            "mean_f1": 1.0
+          },
+          "Helvetica": {
+            "n": 1,
+            "mean_f1": 0.872
+          },
+          "Arial Narrow": {
             "n": 1,
             "mean_f1": 1.0
           },
-          "Tahoma": {
+          "PTMono": {
             "n": 1,
-            "mean_f1": 0.889
+            "mean_f1": 0.0
           }
         },
         "lines": {
           "all": {
-            "n": 4,
-            "mean_f1": 0.925
+            "n": 3,
+            "mean_f1": 0.957
+          },
+          "horizontal": {
+            "n": 1,
+            "mean_f1": 1.0
           },
           "none": {
             "n": 1,
-            "mean_f1": 0.769
+            "mean_f1": 1.0
           },
           "outer_and_header": {
             "n": 1,
-            "mean_f1": 0.889
+            "mean_f1": 0.0
           }
         },
         "faculty_table": {
           "True": {
             "n": 3,
-            "mean_f1": 0.893
+            "mean_f1": 0.624
           },
           "False": {
             "n": 3,
-            "mean_f1": 0.893
+            "mean_f1": 1.0
           }
         }
+      }
+    },
+    "real_photos": {
+      "full_f1": 0.5641025641025641,
+      "slot_f1": 0.6153846153846153,
+      "room_accuracy": 0.8461538461538461,
+      "perfect": 0,
+      "timetables": 2,
+      "mean_image_f1": 0.534,
+      "breakdown": {
+        "font": {},
+        "lines": {},
+        "faculty_table": {}
       }
     }
   },
   "v1_structure_finetuned_detector": {
     "synthetic_heldout": {
-      "full_f1": 0.8023466666666667,
-      "slot_f1": 0.8780800000000001,
-      "room_accuracy": 0.9514307228915663,
-      "perfect": 24,
+      "full_f1": 0.8296883852691218,
+      "slot_f1": 0.8951841359773371,
+      "room_accuracy": 0.969743987587277,
+      "perfect": 31,
       "timetables": 150,
-      "mean_image_f1": 0.801,
+      "mean_image_f1": 0.824,
       "breakdown": {
         "font": {
           "Verdana": {
             "n": 61,
-            "mean_f1": 0.918
+            "mean_f1": 0.886
           },
           "Georgia": {
             "n": 45,
-            "mean_f1": 0.903
+            "mean_f1": 0.868
           },
           "Courier New": {
             "n": 44,
-            "mean_f1": 0.533
+            "mean_f1": 0.693
           }
         },
         "lines": {
           "all": {
-            "n": 96,
-            "mean_f1": 0.847
-          },
-          "outer_and_header": {
-            "n": 19,
-            "mean_f1": 0.727
-          },
-          "none": {
-            "n": 17,
-            "mean_f1": 0.733
+            "n": 65,
+            "mean_f1": 0.879
           },
           "horizontal": {
-            "n": 18,
-            "mean_f1": 0.693
+            "n": 29,
+            "mean_f1": 0.816
+          },
+          "none": {
+            "n": 33,
+            "mean_f1": 0.797
+          },
+          "outer_and_header": {
+            "n": 23,
+            "mean_f1": 0.72
           }
         },
         "faculty_table": {
           "False": {
             "n": 113,
-            "mean_f1": 0.811
+            "mean_f1": 0.829
           },
           "True": {
             "n": 37,
-            "mean_f1": 0.767
+            "mean_f1": 0.811
           }
         }
       }
     },
     "real_schedule": {
-      "full_f1": 0.9393939393939394,
-      "slot_f1": 0.9696969696969697,
-      "room_accuracy": 1.0,
-      "perfect": 3,
+      "full_f1": 0.888888888888889,
+      "slot_f1": 0.9333333333333332,
+      "room_accuracy": 0.989010989010989,
+      "perfect": 4,
       "timetables": 6,
-      "mean_image_f1": 0.94,
+      "mean_image_f1": 0.899,
       "breakdown": {
         "font": {
-          "Verdana": {
-            "n": 1,
-            "mean_f1": 1.0
-          },
-          "Courier New": {
-            "n": 2,
-            "mean_f1": 0.833
-          },
           "Times New Roman": {
             "n": 1,
             "mean_f1": 1.0
           },
           "Arial": {
+            "n": 2,
+            "mean_f1": 0.977
+          },
+          "Helvetica": {
             "n": 1,
             "mean_f1": 1.0
           },
-          "Tahoma": {
+          "Arial Narrow": {
             "n": 1,
-            "mean_f1": 0.977
+            "mean_f1": 1.0
+          },
+          "PTMono": {
+            "n": 1,
+            "mean_f1": 0.44
           }
         },
         "lines": {
           "all": {
-            "n": 4,
-            "mean_f1": 0.989
+            "n": 3,
+            "mean_f1": 1.0
+          },
+          "horizontal": {
+            "n": 1,
+            "mean_f1": 1.0
           },
           "none": {
             "n": 1,
-            "mean_f1": 0.711
+            "mean_f1": 0.955
           },
           "outer_and_header": {
             "n": 1,
-            "mean_f1": 0.977
+            "mean_f1": 0.44
           }
         },
         "faculty_table": {
           "True": {
             "n": 3,
-            "mean_f1": 0.992
+            "mean_f1": 0.813
           },
           "False": {
             "n": 3,
-            "mean_f1": 0.889
+            "mean_f1": 0.985
           }
         }
+      }
+    },
+    "real_photos": {
+      "full_f1": 0.5641025641025641,
+      "slot_f1": 0.6153846153846153,
+      "room_accuracy": 0.9230769230769231,
+      "perfect": 0,
+      "timetables": 2,
+      "mean_image_f1": 0.534,
+      "breakdown": {
+        "font": {},
+        "lines": {},
+        "faculty_table": {}
       }
     }
   },
   "v2_structure_finetuned_detector": {
     "synthetic_heldout": {
-      "full_f1": 0.8603448275862069,
-      "slot_f1": 0.9254310344827585,
-      "room_accuracy": 0.9656283566058003,
-      "perfect": 35,
+      "full_f1": 0.8484367920253738,
+      "slot_f1": 0.9191209787041232,
+      "room_accuracy": 0.969313387034906,
+      "perfect": 39,
       "timetables": 150,
-      "mean_image_f1": 0.856,
+      "mean_image_f1": 0.849,
       "breakdown": {
         "font": {
           "Verdana": {
             "n": 61,
-            "mean_f1": 0.922
+            "mean_f1": 0.915
           },
           "Georgia": {
             "n": 45,
-            "mean_f1": 0.901
+            "mean_f1": 0.898
           },
           "Courier New": {
             "n": 44,
-            "mean_f1": 0.72
+            "mean_f1": 0.707
           }
         },
         "lines": {
           "all": {
-            "n": 96,
+            "n": 65,
             "mean_f1": 0.881
           },
-          "outer_and_header": {
-            "n": 19,
-            "mean_f1": 0.876
+          "horizontal": {
+            "n": 29,
+            "mean_f1": 0.84
           },
           "none": {
-            "n": 17,
-            "mean_f1": 0.818
+            "n": 33,
+            "mean_f1": 0.867
           },
-          "horizontal": {
-            "n": 18,
-            "mean_f1": 0.742
+          "outer_and_header": {
+            "n": 23,
+            "mean_f1": 0.743
           }
         },
         "faculty_table": {
           "False": {
             "n": 113,
-            "mean_f1": 0.852
+            "mean_f1": 0.843
           },
           "True": {
             "n": 37,
-            "mean_f1": 0.869
+            "mean_f1": 0.865
           }
         }
       }
     },
     "real_schedule": {
-      "full_f1": 0.9125475285171103,
-      "slot_f1": 0.9429657794676807,
-      "room_accuracy": 1.0,
-      "perfect": 1,
+      "full_f1": 0.9015151515151515,
+      "slot_f1": 0.9242424242424242,
+      "room_accuracy": 0.9666666666666667,
+      "perfect": 4,
       "timetables": 6,
-      "mean_image_f1": 0.911,
+      "mean_image_f1": 0.907,
       "breakdown": {
         "font": {
-          "Verdana": {
-            "n": 1,
-            "mean_f1": 0.955
-          },
-          "Courier New": {
-            "n": 2,
-            "mean_f1": 0.843
-          },
           "Times New Roman": {
             "n": 1,
             "mean_f1": 1.0
           },
           "Arial": {
-            "n": 1,
-            "mean_f1": 0.933
+            "n": 2,
+            "mean_f1": 0.95
           },
-          "Tahoma": {
+          "Helvetica": {
             "n": 1,
-            "mean_f1": 0.889
+            "mean_f1": 1.0
+          },
+          "Arial Narrow": {
+            "n": 1,
+            "mean_f1": 1.0
+          },
+          "PTMono": {
+            "n": 1,
+            "mean_f1": 0.542
           }
         },
         "lines": {
           "all": {
-            "n": 4,
-            "mean_f1": 0.961
+            "n": 3,
+            "mean_f1": 1.0
+          },
+          "horizontal": {
+            "n": 1,
+            "mean_f1": 1.0
           },
           "none": {
             "n": 1,
-            "mean_f1": 0.732
+            "mean_f1": 0.9
           },
           "outer_and_header": {
             "n": 1,
-            "mean_f1": 0.889
+            "mean_f1": 0.542
           }
         },
         "faculty_table": {
           "True": {
             "n": 3,
-            "mean_f1": 0.948
+            "mean_f1": 0.847
           },
           "False": {
             "n": 3,
-            "mean_f1": 0.873
+            "mean_f1": 0.967
           }
         }
+      }
+    },
+    "real_photos": {
+      "full_f1": 0.6097560975609756,
+      "slot_f1": 0.6585365853658537,
+      "room_accuracy": 1.0,
+      "perfect": 0,
+      "timetables": 2,
+      "mean_image_f1": 0.589,
+      "breakdown": {
+        "font": {},
+        "lines": {},
+        "faculty_table": {}
       }
     }
   }

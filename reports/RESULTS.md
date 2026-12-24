@@ -8,50 +8,51 @@ Fine-tuned in two rounds (2,500 drawn timetables for 6 epochs, then 3,000 harder
 
 | Reader | Sessions F1 | Slots F1 | Rooms | Timetables perfect | s/image | Flags that were right to flag |
 |---|---|---|---|---|---|---|
-| pathos reader | 0.590 | 0.694 | 93.0% | 3/150 | 0.4 | — |
-| tatr pretrained | 0.785 | 0.857 | 93.8% | 44/150 | 0.9 | 71% of 114 flagged were misread (vs 20% of all sessions) |
-| tatr finetuned | 0.870 | 0.931 | 96.2% | 50/150 | 0.9 | 56% of 66 flagged were misread (vs 12% of all sessions) |
+| pathos reader | 0.479 | 0.600 | 93.6% | 3/150 | 0.6 | — |
+| tatr pretrained | 0.726 | 0.803 | 95.9% | 30/150 | 0.9 | 82% of 160 flagged were misread (vs 26% of all sessions) |
+| tatr finetuned | 0.854 | 0.927 | 97.0% | 47/150 | 0.9 | 65% of 75 flagged were misread (vs 13% of all sessions) |
 
 **The student's real weekly schedule, drawn in college styles**
 
 | Reader | Sessions F1 | Slots F1 | Rooms | Timetables perfect | s/image | Flags that were right to flag |
 |---|---|---|---|---|---|---|
-| pathos reader | 0.744 | 0.868 | 91.7% | 0/6 | 0.3 | — |
-| tatr pretrained | 0.903 | 0.925 | 100.0% | 4/6 | 0.9 | — |
-| tatr finetuned | 0.947 | 0.954 | 100.0% | 4/6 | 0.8 | — |
+| pathos reader | 0.726 | 0.745 | 100.0% | 2/6 | 0.6 | — |
+| tatr pretrained | 0.873 | 0.918 | 95.6% | 4/6 | 0.8 | — |
+| tatr finetuned | 0.902 | 0.924 | 93.3% | 4/6 | 0.7 | 50% of 2 flagged were misread (vs 10% of all sessions) |
 
 **Real timetables: the student's own (answer key: the schedule PathOS saved from it, which favours PathOS's reader) and another college's, a phone-quality image (answer key typed by hand)**
 
 | Reader | Sessions F1 | Slots F1 | Rooms | Timetables perfect | s/image | Flags that were right to flag |
 |---|---|---|---|---|---|---|
-| pathos reader | 0.939 | 0.959 | 100.0% | 1/2 | 0.6 | — |
-| tatr pretrained | 1.000 | 1.000 | 88.0% | 2/2 | 1.0 | — |
-| tatr finetuned | 1.000 | 1.000 | 88.0% | 2/2 | 0.9 | — |
+| pathos reader | 0.960 | 1.000 | 100.0% | 1/2 | 1.3 | — |
+| tatr pretrained | 1.000 | 1.000 | 92.0% | 2/2 | 0.9 | — |
+| tatr finetuned | 1.000 | 1.000 | 92.0% | 2/2 | 0.8 | — |
 
 Structure detection on held-out crops (recall at IoU 0.5):
 
 | Model | Rows | Columns | Merged cells |
 |---|---|---|---|
-| pretrained | 0.721 | 0.931 | 0.284 |
-| finetuned | 1.000 | 1.000 | 0.891 |
+| pretrained | 0.710 | 0.922 | 0.225 |
+| finetuned | 0.996 | 0.998 | 0.884 |
 
 Reading a fully ruled table's grid off its printed lines (`timetable/lines.py`), with the structure model as a cross-check and as the reader for every other table:
 
 | Test set | Structure model only | With ruled lines | Perfect (model → lines) |
 |---|---|---|---|
-| Held-out styles | 0.855 | 0.870 | 37/150 → 50/150 |
-| The student's real weekly schedule, drawn in college styles | 0.947 | 0.947 | 4/6 → 4/6 |
-| Real timetables | 0.795 | 1.000 | 0/2 → 2/2 |
+| Held-out styles | 0.848 | 0.854 | 39/150 → 47/150 |
+| The student's real weekly schedule, drawn in college styles | 0.902 | 0.902 | 4/6 → 4/6 |
+| Real timetables | 0.610 | 1.000 | 0/2 → 2/2 |
 
-Held-out, by how the table is ruled: all 0.877 → 0.904 (n=96); outer and header 0.871 → 0.871 (n=19); none 0.804 → 0.804 (n=17); horizontal 0.743 → 0.743 (n=18). Tables not fully ruled are left to the model, unchanged.
+Held-out, by how the table is ruled: all 0.881 → 0.896 (n=65); horizontal 0.840 → 0.840 (n=29); none 0.867 → 0.867 (n=33); outer and header 0.743 → 0.743 (n=23). Tables not fully ruled are left to the model, unchanged.
 
-What each fix bought, on the same held-out images (the failure analysis found monospace fonts, tables ruled only horizontally and pages with a second, faculty table to be the weak cases):
+What each fix bought, on the same held-out images, with every table read by the structure model (the failure analysis found monospace fonts, tables with few or no printed lines and pages with a second, faculty table to be the weak cases):
 
-| Step | Sessions F1 | Perfect | Courier New | Horizontal lines only | With a faculty table |
-|---|---|---|---|---|---|
-| Round 1 structure, Microsoft's table detector | 0.757 | 23/150 | 0.43 | 0.43 | 0.62 |
-| Round 1 structure, fine-tuned table detector | 0.802 | 24/150 | 0.53 | 0.69 | 0.77 |
-| Round 2 structure, fine-tuned table detector | 0.860 | 35/150 | 0.72 | 0.74 | 0.87 |
+| Step | Sessions F1 | Perfect | Courier New | Fully ruled | Few or no lines | With a faculty table |
+|---|---|---|---|---|---|---|
+| Round 1 structure, Microsoft's table detector | 0.754 | 22/150 | 0.50 | 0.84 | 0.59 | 0.51 |
+| Round 1 structure, fine-tuned table detector | 0.830 | 31/150 | 0.69 | 0.88 | 0.78 | 0.81 |
+| Round 2 structure, fine-tuned table detector | 0.848 | 39/150 | 0.71 | 0.88 | 0.82 | 0.86 |
+| + grid read off the printed lines (final) | 0.854 | 47/150 | — | 0.90 | 0.82 | — |
 
 ### 2 · Reading mail
 
@@ -59,10 +60,10 @@ Trained on 3260 synthetic mails; tested on 2377 written from held-out templates,
 
 | Model | Real mail accuracy | Real macro-F1 | Validation macro-F1 | Held-out synthetic macro-F1 |
 |---|---|---|---|---|
-| pathos rules | 46.6% | 0.307 | 0.498 | 0.473 |
+| pathos rules | 46.6% | 0.307 | 0.474 | 0.482 |
 | pathos on device model | 31.8% | 0.299 | — | 0.397 |
 | local llm zero shot | 20.3% | 0.204 | 0.411 | 0.464 |
-| local llm few shot | 37.2% | 0.360 | 0.500 | 0.569 |
+| local llm few shot | 29.1% | 0.297 | 0.500 | 0.569 |
 | tfidf logreg | 76.4% | 0.673 | 0.953 | 0.987 |
 | distilbert | 77.0% | 0.701 | 1.000 | 0.972 |
 

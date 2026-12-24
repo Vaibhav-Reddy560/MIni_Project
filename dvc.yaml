@@ -9,15 +9,24 @@ stages:
     outs:
       - data/interim/simulated
   travel:
-    cmd: .venv/bin/ontime travel --nyc
+    # Twice, in this order: on the simulated semester first (its journey scores are kept apart, and late
+    # arrival and time left mid-trip are only scored there), then on the student's real trips, which
+    # replace the journey and fare results and the saved model, plus the New York check.
+    cmd: .venv/bin/ontime travel --source simulated && .venv/bin/ontime travel --nyc
     deps:
       - src/ontime/travel
       - data/interim/simulated
       - configs/emissions.yaml
     outs:
       - models/travel
+      - reports/metrics/travel_walk_forward.parquet:
+          cache: false
+      - reports/metrics/travel_late_walk_forward.parquet:
+          cache: false
     metrics:
       - reports/metrics/travel_journey.json:
+          cache: false
+      - reports/metrics/travel_journey_simulated.json:
           cache: false
       - reports/metrics/travel_fares.json:
           cache: false
@@ -49,4 +58,27 @@ stages:
       - reports/metrics/timetable.json:
           cache: false
       - reports/metrics/timetable_ablation.json:
+          cache: false
+      - reports/metrics/timetable_lines.json:
+          cache: false
+  report:
+    # Last: RESULTS.md, the README's results section and the result figures, rebuilt from the metrics
+    # above, so the published numbers are always the ones the models last produced.
+    cmd: .venv/bin/ontime report
+    deps:
+      - src/ontime/report.py
+      - reports/metrics/timetable.json
+      - reports/metrics/timetable_ablation.json
+      - reports/metrics/timetable_lines.json
+      - reports/metrics/mail.json
+      - reports/metrics/travel_journey.json
+      - reports/metrics/travel_journey_simulated.json
+      - reports/metrics/travel_fares.json
+      - reports/metrics/travel_late.json
+      - reports/metrics/travel_midtrip.json
+      - reports/metrics/travel_nyc.json
+      - reports/metrics/travel_walk_forward.parquet
+      - reports/metrics/travel_late_walk_forward.parquet
+    outs:
+      - reports/RESULTS.md:
           cache: false
