@@ -20,38 +20,34 @@ def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
     sim = (f" On the simulated semester, where rain and peak-hour delays are larger, LightGBM was "
            f"{-n['sim_cmp']['planner']['mean_diff_min']:.1f} min a trip better than the planner (p < 0.001)." if "sim_cmp" in n else "")
     return {
-        7: [("Module 1 – Timetable recognition", ""),
-            ("Training data: ", "a generator that draws timetables in many fonts, layouts and rulings, with photo "
-             "distortions (tilt, blur, shadow), each with its answer key; 2,500 pages for the first round."),
-            ("Model: ", "Microsoft's Table Transformer (DETR) table detector and structure model, fine-tuned for 6 epochs "
-             "(PyTorch on the laptop's Apple GPU)."),
-            ("Reading: ", "Apple Vision OCR reads each cell; a parser turns the grid into sessions (day, start, end, "
-             "subject, room), including merged cells and electives."),
-            ("First result: ", f"sessions F1 {n['tt_round1']:.3f} on 150 unseen timetable styles "
-             f"({n['tt_round1_ms']:.3f} with Microsoft's own detector).")],
-        8: [("Module 2 – E-mail understanding", ""),
-            ("Training data: ", f"a synthetic inbox for a Bengaluru student (classes, exams, fees, orders, rides, "
-             f"promotions): {n['mail_train']:,} mails for training, {n['mail_test']:,} for testing, written from templates "
-             "kept out of training."),
-            ("Models: ", "DistilBERT fine-tuned with two heads (kind of mail: event, task, update or ignore; and "
+        7: [("Three modules in parallel, one per member: data", ""),
+            ("Timetable (G. Shivam): ", "a generator that draws timetables in many fonts, layouts and rulings, with "
+             "photo distortions (tilt, blur, shadow), each with its answer key; 2,500 pages for the first round."),
+            ("E-mail (Karthik Reddy B P): ", f"a synthetic inbox for a Bengaluru student (classes, exams, fees, orders, "
+             f"rides, promotions): {n['mail_train']:,} mails for training, {n['mail_test']:,} for testing, from templates "
+             "kept out of training; college and personal mail read-only over IMAP, password in the macOS Keychain."),
+            ("Travel (M. Vaibhav): ", "trips, departures and ride receipts read from the PathOS backup (read-only); "
+             "weather from Open-Meteo; features for hour, weekday, peak, rain, distance, mode and route history.")],
+        8: [("Three modules in parallel: models", ""),
+            ("Timetable: ", "Microsoft's Table Transformer (DETR) table detector and structure model, fine-tuned for 6 "
+             "epochs (PyTorch on the Mac's Apple GPU); Apple Vision OCR reads each cell and a parser turns the grid "
+             "into sessions (day, start, end, subject, room), including merged cells and electives."),
+            ("E-mail: ", "DistilBERT fine-tuned with two heads (kind of mail: event, task, update or ignore; and "
              "whether the student will act on it); a second DistilBERT tags date, time, place and course."),
-            ("Baselines: ", "PathOS's keyword rules and on-device model, TF-IDF with logistic regression, and a local "
-             "LLM (Qwen2.5-1.5B), zero-shot and few-shot."),
-            ("Mailboxes: ", "college and personal mail fetched read-only over IMAP; the password stays in the "
-             "macOS Keychain.")],
-        9: [("Module 3 – Travel-time prediction", ""),
-            ("Data: ", "trips, departures and ride receipts read from the PathOS backup (read-only); weather from "
-             "Open-Meteo; features for hour, weekday, peak, rain, distance, mode and route history."),
-            ("Model: ", "LightGBM predicts the ratio of actual to planned time; ridge regression and a random forest "
-             "as further baselines."),
-            ("Testing: ", "walk-forward by week: train on earlier weeks, test on the next; features chosen inside "
-             "the training weeks only."),
-            ("Extras: ", "a conformal P90 bound (scaled by mode and rain) for a safe leave-by time, fares per vehicle, "
-             "the chance of arriving late and the time left mid-trip.")],
+            ("Travel: ", "LightGBM predicts the ratio of actual to planned time, tested walk-forward by week (train on "
+             "earlier weeks, test on the next; features chosen inside the training weeks only).")],
+        9: [("Three modules in parallel: baselines and first results", ""),
+            ("Timetable: ", f"first result: sessions F1 {n['tt_round1']:.3f} on 150 unseen timetable styles "
+             f"({n['tt_round1_ms']:.3f} with Microsoft's own detector)."),
+            ("E-mail: ", "baselines: PathOS's keyword rules and on-device model, TF-IDF with logistic regression, and "
+             "a local LLM (Qwen2.5-1.5B), zero-shot and few-shot; active learning picks the mails to label next."),
+            ("Travel: ", "ridge regression and a random forest as baselines; a conformal P90 bound (scaled by mode and "
+             "rain) for a safe leave-by time, fares per vehicle, the chance of arriving late and the time left "
+             "mid-trip.")],
         10: [("Integration – weekly planner and demo", ""),
              ("Weekly planner: ", "timetable sessions, minus classes cancelled by mail, plus events and tasks from "
               "mail, each with a leave-by time, route and fare."),
-             ("Tools: ", "one command-line tool (ontime) runs every step; a Gradio demo on the laptop shows each module "
+             ("Tools: ", "one command-line tool (ontime) runs every step; a Gradio demo on the Mac shows each module "
               "and the week."),
              ("Repeatability: ", "a DVC pipeline rebuilds data, models and results; MLflow records every experiment; "
               "pytest unit tests.")],

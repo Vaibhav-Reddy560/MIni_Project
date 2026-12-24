@@ -1,0 +1,127 @@
+{
+ "intro": [
+  "A student's day depends on three things handled by hand today: the printed timetable, a busy inbox (college and personal), and the commute across Bengaluru.",
+  "Timetables are retyped, mail is scanned by eye for deadlines and venues, and the time to leave is a guess.",
+  "This project builds three ML models — timetable recognition, e-mail understanding and travel-time prediction — and joins them into one weekly plan.",
+  "It learns from data the student's phone app (PathOS) already records, read-only, and is measured against that app's current rule-based methods."
+ ],
+ "problem": [
+  "Given a photo of a college timetable, the student's e-mail and their own history of trips, automatically build the weekly schedule, find the events and deadlines that need action, and predict when to leave and how to travel to arrive on time — more accurately than the rule-based methods in use today."
+ ],
+ "titles": [
+  "Intelligent Schedule and Commute Planner for Students (finalised)",
+  "Learning-Based Timetable, Email and Travel-Time Assistant for Students",
+  "Student Day Planner using Document Vision, Email NLP and Travel-Time Prediction"
+ ],
+ "objectives": [
+  "To convert a photographed or scanned college timetable into a structured weekly schedule (day, time, subject, room) using a fine-tuned Table Transformer with OCR.",
+  "To classify the student's e-mail as event, task, update or noise and extract dates, times, places and courses with fine-tuned DistilBERT models, linking them to the schedule.",
+  "To predict door-to-door travel time with a calibrated upper bound, fare and late-arrival risk from the student's own trips and weather, and recommend when to leave."
+ ],
+ "scope": [
+  "Users and data: one BMSCE student in Bengaluru; PathOS backup (trips, ride receipts, schedule), college and personal Gmail read-only, Open-Meteo weather; synthetic data where real labels are few.",
+  "Inputs: printed or scanned English timetables; English e-mail; walk, auto, bike taxi, cab and metro trips.",
+  "Evaluation: every model is compared with PathOS's current method on held-out and real data.",
+  "Out of scope: handwritten timetables, live traffic feeds, sending or changing mail, and building a mobile app; the work is the machine-learning pipeline with a local demo."
+ ],
+ "fr": [
+  "FR1  Read a timetable photo into sessions (day, start, end, subject, room) and flag doubtful cells.",
+  "FR2  Fetch college and personal mail read-only; classify each as event, task, update or ignore.",
+  "FR3  Extract date, time, place and course; match courses to the timetable; apply class cancellations.",
+  "FR4  Predict travel time (typical and slow), fare and late risk; recommend when to leave and which way.",
+  "FR5  Combine all three into one weekly plan (\"My week\").",
+  "FR6  Import a PathOS backup and retrain the travel models on the student's own trips."
+ ],
+ "nfr": [
+  "Privacy: models run on a local Mac; mail read-only; passwords in the macOS Keychain; locations rounded to 500 m.",
+  "Accuracy: each model must beat PathOS's current method on held-out data; the travel upper bound must cover ≥ 90% of trips.",
+  "Performance: about 1 s per timetable photo; runs on the Mac's GPU (Apple MPS), no cloud.",
+  "Reproducibility: DVC pipeline, MLflow experiment tracking, fixed seeds, automated tests.",
+  "Transparency: results on synthetic or simulated data are always labelled as such."
+ ],
+ "papers": [
+  {
+   "cite": "B. Smock, R. Pesala and R. Abraham, \"PubTables-1M: Towards comprehensive table extraction from unstructured documents,\" CVPR, 2022.",
+   "summary": "Proposes the Table Transformer: DETR (transformer-based object detection) trained on about one million annotated tables to detect tables and recognise their rows, columns and merged cells.",
+   "limitations": "Trained on clean, digitally-born tables from scientific articles, not photographed or skewed pages; it returns only the grid — the meaning of the cells (days, time slots, labs spanning periods, electives sharing a slot) is not interpreted.",
+   "solution": "The detector and structure model are fine-tuned on synthetic photographed timetables (varied fonts, ruling styles, skew, a second faculty table on the page); cells are read with OCR and a timetable parser; for fully ruled pages the grid is taken from the printed lines. Tested on real timetables from two colleges."
+  },
+  {
+   "cite": "A. Derrow-Pinion et al., \"ETA prediction with graph neural networks in Google Maps,\" ACM CIKM, 2021.",
+   "summary": "A graph neural network over road 'supersegments' that uses real-time and historical traffic to predict arrival times; deployed in Google Maps, where it reduced negative ETA outcomes by up to 40% in cities such as Sydney.",
+   "limitations": "Needs fleet-scale live traffic data; predicts an average car trip, not one student's door-to-door trip that mixes walking, autos and the metro; gives no fare and no calibrated range for 'when to leave'.",
+   "solution": "Learns corrections to a route planner from the student's own logged trips (walk, auto, metro), with weather and calendar features, adds a conformal upper bound so the leave-by time is reliable, and learns fares from the student's own ride receipts."
+  },
+  {
+   "cite": "R. F. Barber, E. J. Candès, A. Ramdas and R. J. Tibshirani, \"Conformal prediction beyond exchangeability,\" Annals of Statistics, 2023.",
+   "summary": "Weighted conformal prediction that keeps prediction intervals valid when data drift over time.",
+   "limitations": "Weights are chosen by hand; intervals widen under strong drift; one interval width for every kind of case.",
+   "solution": "Recency-weighted conformal upper bound for travel time, scaled separately by travel mode and rain, and validated week by week on later trips."
+  },
+  {
+   "cite": "D. Prasad, A. Gadpal, K. Kapadni, M. Visave and K. Sultanpure, \"CascadeTabNet: An approach for end to end table detection and structure recognition from image-based documents,\" CVPR Workshops, 2020.",
+   "summary": "Cascade Mask R-CNN detects tables and cells in document images; rules recover the structure.",
+   "limitations": "Hand-written rules for borderless structure; trained on document datasets; cell text and meaning are not read.",
+   "solution": "Transformer structure model plus a ruling-line grid and a timetable parser for days, times, merged cells and electives."
+  },
+  {
+   "cite": "V. Sanh, L. Debut, J. Chaumond and T. Wolf, \"DistilBERT, a distilled version of BERT,\" NeurIPS EMC² Workshop, 2019.",
+   "summary": "BERT distilled into a 6-layer model: 40% smaller and 60% faster, keeping 97% of its language understanding.",
+   "limitations": "General-purpose; needs labelled data for a task such as reading a student's mail.",
+   "solution": "Fine-tuned DistilBERT with two heads — the kind of mail (event, task, update, ignore) and whether the student will act on it — trained on a synthetic student inbox and tested on real hand-labelled mail; runs locally so mail stays private."
+  },
+  {
+   "cite": "J. Devlin, M.-W. Chang, K. Lee and K. Toutanova, \"BERT: Pre-training of deep bidirectional transformers for language understanding,\" NAACL-HLT, 2019.",
+   "summary": "Pre-trained transformer encoder fine-tuned per task; state of the art on 11 NLP tasks (GLUE 80.5).",
+   "limitations": "Large (110M–340M parameters) and slow on a personal computer; needs labelled data for every task.",
+   "solution": "Uses the distilled model, both for classifying mail and as a token tagger (BIO labels) for dates, times, places and course names."
+  },
+  {
+   "cite": "D. Wang, J. Zhang, W. Cao, J. Li and Y. Zheng, \"When will you arrive? Estimating travel time based on deep neural networks,\" AAAI, 2018.",
+   "summary": "DeepTTE: geo-convolution and LSTM over GPS points; outperformed earlier estimators on Chengdu and Beijing taxi data.",
+   "limitations": "Needs the full GPS route and very large taxi datasets; car only; no uncertainty.",
+   "solution": "Works from trip summaries (from, to, mode, distance, time) of a single student with gradient boosting, which suits small data, and gives a calibrated range."
+  },
+  {
+   "cite": "L. Yang, S. T. Dumais, P. N. Bennett and A. H. Awadallah, \"Characterizing and predicting enterprise email reply behavior,\" ACM SIGIR, 2017.",
+   "summary": "Log study and models predicting whether a mail gets a reply from content, sender and history features.",
+   "limitations": "Enterprise mail, not a student's inbox; predicts replies only; no extraction of dates or places.",
+   "solution": "Predicts both the type of mail and whether the student will act on it, extracts its details, and links them to the timetable and the travel plan."
+  }
+ ],
+ "week3": [
+  {
+   "module": "Timetable recognition",
+   "state_of_art": "Table Transformer [PubTables-1M], CascadeTabNet",
+   "existing": "Apple Vision's document reader with hand-written repair rules",
+   "gap": "neither is built for photographed timetables with merged lab cells, electives and a second table on the page",
+   "ours": "fine-tuned detector and structure model, ruling-line grid and parser"
+  },
+  {
+   "module": "Email understanding",
+   "state_of_art": "fine-tuned transformers (BERT, DistilBERT); large language models prompted zero-shot",
+   "existing": "keyword rules and Apple's on-device model",
+   "gap": "no general model knows what a student ignores; large LLMs need cloud services",
+   "ours": "fine-tuned DistilBERT classifier and tagger, compared with rules, TF-IDF and a local 1.5B-parameter LLM"
+  },
+  {
+   "module": "Travel-time prediction",
+   "state_of_art": "deep models on fleet data (DeepTTE, Google Maps GNN)",
+   "existing": "median ratio of the user's past trips (CommuteLearning)",
+   "gap": "one student has about a hundred trips over several modes and no live traffic",
+   "ours": "LightGBM correction to the planner with weather and calendar features, and a conformal upper bound"
+  }
+ ],
+ "refs": [
+  "R. F. Barber, E. J. Candès, A. Ramdas, and R. J. Tibshirani, \"Conformal prediction beyond exchangeability,\" Ann. Statist., vol. 51, no. 2, pp. 816–845, 2023.",
+  "B. Smock, R. Pesala, and R. Abraham, \"PubTables-1M: Towards comprehensive table extraction from unstructured documents,\" in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR), 2022.",
+  "A. Derrow-Pinion et al., \"ETA prediction with graph neural networks in Google Maps,\" in Proc. 30th ACM Int. Conf. Inf. Knowl. Manage. (CIKM), 2021, pp. 3767–3776.",
+  "D. Prasad, A. Gadpal, K. Kapadni, M. Visave, and K. Sultanpure, \"CascadeTabNet: An approach for end to end table detection and structure recognition from image-based documents,\" in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. Workshops (CVPRW), 2020.",
+  "V. Sanh, L. Debut, J. Chaumond, and T. Wolf, \"DistilBERT, a distilled version of BERT: Smaller, faster, cheaper and lighter,\" in Proc. 5th Workshop Energy Efficient Mach. Learn. Cogn. Comput. (EMC²), NeurIPS, 2019.",
+  "J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, \"BERT: Pre-training of deep bidirectional transformers for language understanding,\" in Proc. NAACL-HLT, 2019, pp. 4171–4186.",
+  "D. Wang, J. Zhang, W. Cao, J. Li, and Y. Zheng, \"When will you arrive? Estimating travel time based on deep neural networks,\" in Proc. AAAI Conf. Artif. Intell., 2018, pp. 2500–2507.",
+  "L. Yang, S. T. Dumais, P. N. Bennett, and A. H. Awadallah, \"Characterizing and predicting enterprise email reply behavior,\" in Proc. 40th Int. ACM SIGIR Conf. Res. Develop. Inf. Retrieval, 2017.",
+  "G. Ke et al., \"LightGBM: A highly efficient gradient boosting decision tree,\" in Proc. Adv. Neural Inf. Process. Syst. (NeurIPS), 2017, pp. 3146–3154.",
+  "H. Wang, Y.-H. Kuo, D. Kifer, and Z. Li, \"A simple baseline for travel time estimation using large-scale trip data,\" in Proc. 24th ACM SIGSPATIAL Int. Conf. Adv. Geogr. Inf. Syst., 2016."
+ ]
+}
