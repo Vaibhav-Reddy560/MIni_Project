@@ -21,7 +21,7 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
-from common import FIGURES, ROOT, TEAM, GUIDE, TITLE, SUBTITLE, load, mail_label_note, numbers, test_count
+from common import mail_senders, mlflow_runs, p_text, real_timetables, FIGURES, ROOT, TEAM, GUIDE, TITLE, SUBTITLE, load, mail_label_note, numbers, test_count
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = ROOT / "docs" / "templates" / "MPW_Review_Phase2_PPT_Template.pptx"
@@ -438,14 +438,14 @@ def build(dst: str) -> None:
     bullets(gui1, 0.45, 5.25, 12.45, 1.5, [
         "**Upload a photo or scan **and the page shows the grid it found, then the sessions it read, day by day; "
         "doubtful cells are flagged for a check.",
-        f"**On this timetable **all 28 sessions over 6 days were read, none flagged.",
+        f"**On this timetable **all 28 sessions over 6 days, and all 23 rooms, were read right; none flagged.",
     ], size=14.5, gap=6)
 
     gui2 = new_slide(prs, like, "GUI Screenshots – Mail and Getting There")
     picture(gui2, SCREENS / "mail.png", 0.45, 1.0, w=6.4,
             caption="Mail: a made-up CIE notice read as an event, with its date, time, place and course")
     picture(gui2, SCREENS / "ways.png", 7.2, 1.0, h=4.95,
-            caption="Getting there: time to leave, weather and every way with its fare")
+            caption="Getting there: time to leave, weather and every way, with fares where known")
     bullets(gui2, 0.45, 4.75, 6.4, 2.0, [
         "**Try one mail: **paste any mail; the page shows its kind, how sure the model is, and the details found.",
         "**Getting there: **pick a place and an arrival time; ways are ranked by time and cost. The stops are left "
@@ -481,7 +481,7 @@ def build(dst: str) -> None:
         ["pandas, NumPy, Parquet", "3.1.1, 2.5.5", "data handling and storage"],
         ["Gradio", "6.32.0", "the local demo (five pages)"],
         ["DVC", "3.67.1", "the pipeline: simulate → travel, mail, timetable; dvc repro rebuilds everything"],
-        ["MLflow", "3.18.0", "experiment tracking: parameters and metrics of every run (72 runs, 4 experiments)"],
+        ["MLflow", "3.18.0", f"experiment tracking: parameters and metrics of every run ({mlflow_runs()})"],
         ["pytest", "9.2.0", f"{tests} automated tests"],
         ["Git, GitHub", "—", "version control; public repository with code and results, no personal data"],
     ], [3.3, 1.75, 7.4], size=12, row_h=0.355, centre={1})
@@ -517,7 +517,7 @@ def build(dst: str) -> None:
     # 17. Testing ---------------------------------------------------------------------------------------
     testing = new_slide(prs, like, "Testing")
     what = {
-        "test_timetable.py": "parser recovers every drawn session; real schedule round trip; ruled grids read from lines; electives split",
+        "test_timetable.py": "parser recovers every drawn session; real schedule round trip; ruled grids read from lines; electives split; room numbers kept",
         "test_mail.py": "keyword rules; dates and times (a calendar day beats a bare weekday); spans point at their text; span F1",
         "test_travel.py": "PathOS's rule reproduced; conformal margin reaches its level; sensible ways offered; fares; rain slows roads",
         "test_week.py": "course short forms match subjects; a cancellation mail removes the class; parallel sessions are electives",
@@ -531,16 +531,17 @@ def build(dst: str) -> None:
     label(testing, 0.45, 3.78, 12.4, "Integration tests: the whole pipeline, end to end")
     table(testing, 0.45, 4.16, 12.45, [
         ["Case", "Input", "Observed", "Result"],
-        ["Timetable photo → schedule", "the student's real timetable scan", "28 sessions over 6 days, none flagged", "pass"],
+        ["Timetable photo → schedule", "the student's real timetable scan", "28 of 28 sessions and 23 of 23 rooms right, none flagged", "pass"],
         ["Second real timetable", "another college's phone photo", "22 of 22 sessions read", "pass"],
         ["Mail → kind and details", "made-up CIE notice", "event; 2027-01-04, 10:00, CR-301, Deep Learning", "pass"],
         ["Week = schedule + mail + travel", "week of 14 Dec, sample inbox", "22 items from mail, clashes marked, a leave-by time each day", "pass"],
-        ["Getting there", "college by 09:00", "leave 08:25 (bike taxi, 24–35 min, ₹98); 4 ways", "pass"],
+        ["Getting there", "college by 09:00, Mon 28 Dec", "leave 08:25 (bike taxi, 24–34 min, ₹98); 4 ways", "pass"],
         ["Rebuild from scratch", "dvc repro", "every stage ran; results match the report", "pass"],
     ], [3.0, 3.1, 5.45, 0.9], size=11.5, row_h=0.34, centre={3})
 
     # 18–21. Results --------------------------------------------------------------------------------------
     readers = tt["readers"]
+    real_timetables(tt)
     res_tt = new_slide(prs, like, "Results – Timetable Recognition")
     f1 = lambda reader, key: f"{readers[key][reader]['full']['f1']:.3f}"
     table(res_tt, 0.45, 1.0, 8.2, [
@@ -552,9 +553,11 @@ def build(dst: str) -> None:
     st = n["tt_structure"]["finetuned"]
     held = readers["synthetic_heldout"]["tatr_finetuned"]
     bullets(res_tt, 0.45, 3.25, 8.2, 3.5, [
-        "**A session counts **only if its day, start, end and subject are all right.",
-        "**Failure analysis: **monospace fonts, tables ruled only horizontally and pages with a faculty table were "
-        f"weakest; a second training round and the ruled-line grid took F1 {n['tt_round1']:.3f} → {n['tt_heldout_f1']:.3f}.",
+        f"**A session counts **only if its day, start, end and subject are all right; rooms are scored apart "
+        f"({readers['real_photos']['tatr_finetuned']['room_accuracy']:.0%} right on the real timetables).",
+        "**Failure analysis: **monospace fonts, tables with few printed lines and pages with a faculty table were "
+        f"weakest; a fine-tuned detector, a second training round and the ruled-line grid took F1 "
+        f"{n['tt_round1_ms']:.3f} → {n['tt_heldout_f1']:.3f}.",
         f"**Structure found: **rows {st['row_recall']:.0%}, columns {st['column_recall']:.0%}, merged cells "
         f"{st['spanning_recall']:.0%} recall (pretrained: {n['tt_structure']['pretrained']['spanning_recall']:.0%}).",
         f"**Flags are useful: **{held['flagged_actually_wrong']} of {held['flagged']} flagged sessions were really misread.",
@@ -585,6 +588,9 @@ def build(dst: str) -> None:
         f"**Where it slips: **newsletters read as updates ({n['mail_real_as'][('ignore', 'update')]} of "
         f"{n['mail_real_count']['ignore']}); job posts read as events ({n['mail_real_as'][('task', 'event')]} of "
         f"{n['mail_real_count']['task']}); every event found ({n['mail_real_right']['event']} of {n['mail_real_count']['event']}).",
+        *([f"**Familiar senders: **{mail_senders(n)[0]['accuracy']:.0%} on the {mail_senders(n)[0]['n']} mails from "
+           f"senders the training inbox imitates (LinkedIn, Uber, Classroom, GitHub); "
+           f"{mail_senders(n)[1]['accuracy']:.0%} on the other {mail_senders(n)[1]['n']}."] if mail_senders(n) else []),
         "**General models **(PathOS's on-device model, the LLM) rarely say \"ignore\": they don't know what this "
         "student ignores.",
     ], size=13.5)
@@ -612,8 +618,9 @@ def build(dst: str) -> None:
         f"**Real trips: **{n['tr_trips']} trips, {n['tr_tested']} tested over {n['tr_weeks']} weeks. LightGBM is closest "
         "on average, but the gain over the planner is within noise: the planner is already good on short commutes.",
         (f"**Simulated semester: **with larger rain and peak delays, LightGBM is {-sc['planner']['mean_diff_min']:.1f} min a "
-         f"trip better than the planner and {-sc['pathos_rule']['mean_diff_min']:.1f} min better than PathOS's rule "
-         "(both p < 0.05).") if sc else "**Simulated semester: **not run.",
+         f"trip better than the planner ({p_text(sc['planner']['wilcoxon_p'])}) and "
+         f"{-sc['pathos_rule']['mean_diff_min']:.1f} min better than PathOS's rule ({p_text(sc['pathos_rule']['wilcoxon_p'])}).")
+        if sc else "**Simulated semester: **not run.",
         f"**Ties with random forest; **with this few trips, the planned time alone did as well "
         f"({n['tr_ablation']['planned time only']:.2f} min).",
     ], size=13.5)
@@ -700,10 +707,10 @@ def build(dst: str) -> None:
         ["Challenge", "How it was handled"],
         ["No public labelled data for timetable photos, student inboxes or Bengaluru trips",
          "generators make labelled synthetic data with held-out styles; real data kept for testing only"],
-        ["First timetable model failed on monospace fonts, horizontal-only rulings and faculty tables",
+        ["First timetable model failed on monospace fonts, tables with few lines and faculty tables",
          "failure analysis by style; detector fine-tuned; a second round on 3,000 harder pages; grids from printed lines"],
         ["Detail tags in shortened mails pointed at the wrong words",
-         "spans checked against their text and widened to whole words: span F1 0.77 → 0.97"],
+         f"spans checked against their text and widened to whole words: span F1 0.77 → {n['mail_span_f1']:.2f}"],
         ["Few real trips, so the travel gain is not significant",
          "significance tests reported as they are; a simulated semester and NYC taxi data test the method at scale"],
         ["The first real-mail labels did not follow the mails", "set aside; mail relabelled blind from written rules"],

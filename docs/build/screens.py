@@ -19,6 +19,7 @@ from ontime import demo  # noqa: E402
 from ontime.ui import components as ui  # noqa: E402
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+ARRIVE = "2026-12-28 09:00"      # a college morning (the day of Review 2), not whatever day the figures are made
 PAGE = ("<!DOCTYPE html><html><head><meta charset='utf-8'><style>{css} body{{margin:0;background:#0b0d0e;"
         "padding:14px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Helvetica Neue',"
         "sans-serif;color:#E8F0ED}}</style></head><body>{body}</body></html>")
@@ -81,7 +82,7 @@ def main(out_dir: str, week_start: str = "2026-12-14") -> None:
         (overlay if isinstance(overlay, Image.Image) else Image.fromarray(overlay)).convert("RGB").save(out / "timetable_overlay.png")
     shoot(summary, out / "timetable_summary.png", width=900)
     demo.destinations()
-    page, _, _ = demo.ways("College", "Home", "09:00", "")
+    page, _, _ = demo.ways("College", "Home", ARRIVE, "")
     shoot(without_stops(page), out / "ways.png", width=900)
     print("saved to", out)
 

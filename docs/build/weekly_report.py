@@ -11,14 +11,15 @@ import sys
 import docx
 from docx.oxml.ns import qn
 
-from common import mail_label_note, numbers, test_count
+from common import mail_senders, p_text, mail_label_note, numbers, test_count
 
 
 def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
     c = n["tr_cmp"]
     note = mail_label_note(n, inside=True)
     sim = (f" On the simulated semester, where rain and peak-hour delays are larger, LightGBM was "
-           f"{-n['sim_cmp']['planner']['mean_diff_min']:.1f} min a trip better than the planner (p < 0.001)." if "sim_cmp" in n else "")
+           f"{-n['sim_cmp']['planner']['mean_diff_min']:.1f} min a trip better than the planner "
+           f"({p_text(n['sim_cmp']['planner']['wilcoxon_p'])})." if "sim_cmp" in n else "")
     return {
         7: [("Three modules in parallel, one per member: data", ""),
             ("Timetable (G. Shivam): ", "a generator that draws timetables in many fonts, layouts and rulings, with "
@@ -29,16 +30,17 @@ def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
             ("Travel (M. Vaibhav): ", "trips, departures and ride receipts read from the PathOS backup (read-only); "
              "weather from Open-Meteo; features for hour, weekday, peak, rain, distance, mode and route history.")],
         8: [("Three modules in parallel: models", ""),
-            ("Timetable: ", "Microsoft's Table Transformer (DETR) table detector and structure model, fine-tuned for 6 "
-             "epochs (PyTorch on the Mac's Apple GPU); Apple Vision OCR reads each cell and a parser turns the grid "
+            ("Timetable: ", "Microsoft's Table Transformer (DETR): its table detector finds the table and its structure "
+             "model, fine-tuned for 6 epochs (PyTorch on the Mac's Apple GPU), finds rows, columns and merged cells; "
+             "Apple Vision OCR reads each cell and a parser turns the grid "
              "into sessions (day, start, end, subject, room), including merged cells and electives."),
             ("E-mail: ", "DistilBERT fine-tuned with two heads (kind of mail: event, task, update or ignore; and "
              "whether the student will act on it); a second DistilBERT tags date, time, place and course."),
             ("Travel: ", "LightGBM predicts the ratio of actual to planned time, tested walk-forward by week (train on "
              "earlier weeks, test on the next; features chosen inside the training weeks only).")],
         9: [("Three modules in parallel: baselines and first results", ""),
-            ("Timetable: ", f"first result: sessions F1 {n['tt_round1']:.3f} on 150 unseen timetable styles "
-             f"({n['tt_round1_ms']:.3f} with Microsoft's own detector)."),
+            ("Timetable: ", f"first result: sessions F1 {n['tt_round1_ms']:.3f} on 150 unseen timetable styles, with the "
+             "fine-tuned structure model and Microsoft's own table detector."),
             ("E-mail: ", "baselines: PathOS's keyword rules and on-device model, TF-IDF with logistic regression, and "
              "a local LLM (Qwen2.5-1.5B), zero-shot and few-shot; active learning picks the mails to label next."),
             ("Travel: ", "ridge regression and a random forest as baselines; a conformal P90 bound (scaled by mode and "
@@ -52,11 +54,12 @@ def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
              ("Repeatability: ", "a DVC pipeline rebuilds data, models and results; MLflow records every experiment; "
               "pytest unit tests.")],
         11: [("Testing on real data and fixes", ""),
-             ("Timetable: ", "failure analysis found monospace fonts, tables ruled only horizontally and pages with a "
-              "second (faculty) table weakest. A second round on 3,000 harder pages, and reading fully ruled grids off "
-              f"the printed lines, took held-out F1 from {n['tt_round1']:.3f} to {n['tt_heldout_f1']:.3f}."),
-             ("E-mail: ", "misaligned training spans fixed (detail extraction 0.77 → 0.97 span F1); senders in the "
-              "real test kept out of training; real mail never used to choose settings."),
+             ("Timetable: ", "failure analysis found monospace fonts, tables with few or no printed lines and pages with a "
+              "second (faculty) table weakest. Fine-tuning the table detector, a second round on 3,000 harder pages, and "
+              f"reading fully ruled grids off the printed lines took held-out F1 from {n['tt_round1_ms']:.3f} to {n['tt_heldout_f1']:.3f}. A clean-up "
+              "step that had changed one room's number (CR-508 to CR-506) no longer swaps one digit for another."),
+             ("E-mail: ", f"misaligned training spans fixed (detail extraction 0.77 → {n['mail_span_f1']:.2f} span F1); no real mail "
+              "trained on, and real mail never used to choose settings."),
              ("Travel: ", "feature choice moved inside the walk-forward so test weeks are never seen; results from "
               "too few days (late arrival, time left mid-trip) are no longer reported on real data.")],
         12: [("Experimental results and discussion", ""),
@@ -64,7 +67,10 @@ def weeks(n: dict) -> dict[int, list[tuple[str, str]]]:
               f"{n['tt_heldout_pathos_f1']:.3f} for PathOS's reader; both real timetables read fully "
               f"({n['tt_photos_sessions']} of {n['tt_photos_sessions']} sessions)."),
              ("E-mail: ", f"{n['mail_real_acc']:.0%} of {n['mail_real_n']} real mails classified correctly "
-              f"(macro-F1 {n['mail_real_f1']:.2f}; PathOS's rules {n['mail_real_rules_f1']:.2f}{note}); held-out macro-F1 "
+              f"(macro-F1 {n['mail_real_f1']:.2f}; PathOS's rules {n['mail_real_rules_f1']:.2f}{note}"
+              + (f"; {mail_senders(n)[0]['accuracy']:.0%} on senders the training inbox imitates, "
+                 f"{mail_senders(n)[1]['accuracy']:.0%} on the rest" if mail_senders(n) else "")
+              + f"); held-out macro-F1 "
               f"{n['mail_syn_f1']:.2f}; details {n['mail_span_f1']:.2f} span F1. Active learning: 100 labels chosen by "
               f"uncertainty reach {n['mail_al_unc_100']:.2f}, 100 random ones {n['mail_al_rand_100']:.2f}."),
              ("Travel: ", f"on {n['tr_tested']} of the student's real trips, {n['tr_lightgbm']:.1f} min mean error against "

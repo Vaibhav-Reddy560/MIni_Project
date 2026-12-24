@@ -74,6 +74,7 @@ def numbers() -> dict:
     n["mail_al_unc_100"] = m["active_learning"]["uncertainty"]["100"]
     n["mail_al_rand_100"] = m["active_learning"]["random"]["100"]
     n["mail_decided"], n["mail_added"] = m["real"].get("decided", 0), m["real"].get("added", 0)
+    n["mail_by_sender"] = m.get("real_by_sender")     # real test mail split by whether the synthetic inbox imitates its sender
     s = j["scores"]
     n["tr_trips"], n["tr_tested"], n["tr_weeks"] = j["trips"], j["tested_trips"], j["weeks_tested"]
     for k in ("planner", "pathos_rule", "ridge", "random_forest", "lightgbm"):
@@ -121,6 +122,49 @@ def mail_errors(n: dict) -> str:
     return (f"It found {r['event']} of {c['event']} events. Most mistakes were mail to ignore read as updates "
             f"({a[('ignore', 'update')]} of {c['ignore']}, mostly newsletters and product news) and tasks read as "
             f"events ({a[('task', 'event')]} of {c['task']}, mostly placement-cell job posts).")
+
+
+def mail_senders(n: dict) -> tuple[dict, dict] | None:
+    """Real-mail scores for senders the synthetic inbox also imitates, and for every other sender."""
+    s = n.get("mail_by_sender")
+    return (s["sender_in_training"], s["sender_not_in_training"]) if s else None
+
+
+def mail_sender_text(n: dict) -> str:
+    """One sentence on how much familiar senders help, from the by-sender split."""
+    split = mail_senders(n)
+    if not split:
+        return ""
+    a, b = split
+    return (f"The synthetic inbox imitates some real senders (LinkedIn, Uber, Google Classroom, GitHub and a few "
+            f"others): on the {a['n']} real mails from them the model was right {a['accuracy']:.0%} of the time, "
+            f"and on the other {b['n']}, {b['accuracy']:.0%}, the fairer guide to mail unlike anything it trained on.")
+
+
+def p_text(p: float) -> str:
+    """A p-value as the documents print it."""
+    return "p < 0.001" if p < 0.001 else f"p = {p:.3f}" if p < 0.01 else f"p = {p:.2f}"
+
+
+def mlflow_runs() -> str:
+    """How many runs MLflow has recorded, and in how many experiments (read from the local tracking store)."""
+    import sqlite3
+
+    db = ROOT / "mlflow.db"
+    if not db.exists():
+        return "every run"
+    with sqlite3.connect(db) as c:
+        runs, exps = c.execute("select count(*), count(distinct experiment_id) from runs "
+                               "where lifecycle_stage = 'active'").fetchone()
+    return f"{runs} runs, {exps} experiments"
+
+
+def real_timetables(t: dict) -> dict:
+    """The two real timetables: what the documents say about them must still hold after a retrain."""
+    r = t["readers"]["real_photos"]["tatr_finetuned"]
+    ok = r["gold_sessions"] == 50 and r["timetables_perfect"] == 2 and r.get("flagged", 0) == 0
+    assert ok, f"the real timetables are no longer read perfectly: {r} — update the documents by hand"
+    return r
 
 
 def test_count() -> int:

@@ -24,8 +24,8 @@ from docx.shared import Inches, Pt, RGBColor
 from docx.text.paragraph import Paragraph
 from docx.text.run import Run
 
-from common import (FIGURES, GUIDE, ROOT, SUBTITLE, TEAM, TITLE, load, mail_errors, mail_label_note, numbers,
-                    test_count)
+from common import (FIGURES, GUIDE, ROOT, SUBTITLE, TEAM, TITLE, load, mail_errors, mail_label_note, mail_sender_text,
+                    mail_senders, mlflow_runs, numbers, p_text, real_timetables, test_count)
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = ROOT / "docs" / "templates" / "Mini_Project_Report_Format_ClusterA.docx"
@@ -35,6 +35,14 @@ FONT = "Times New Roman"
 TEXT_WIDTH = 6.27          # A4 with 1-inch side margins
 BLACK = RGBColor(0, 0, 0)
 C, L, J, RIGHT = WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.JUSTIFY, WD_ALIGN_PARAGRAPH.RIGHT
+
+
+
+def few_lines(lines: dict) -> float:
+    """Mean F1 over the tables with few or no printed lines (horizontal rules only, an outer border and
+    header rule only, or none), weighted by how many of each there are."""
+    groups = [lines[k] for k in ("horizontal", "outer_and_header", "none") if k in lines]
+    return sum(g["n"] * g["mean_f1"] for g in groups) / sum(g["n"] for g in groups)
 
 
 def f3(x):
@@ -355,6 +363,7 @@ def build(out, pages_path=None):
     pages = json.loads(Path(pages_path).read_text()) if pages_path and Path(pages_path).exists() else {}
     n = numbers()
     tt, ab, lines = load("timetable"), load("timetable_ablation"), load("timetable_lines")
+    real_timetables(tt)
     m = load("mail")
     j, js = load("travel_journey"), load("travel_journey_simulated")
     fares, late, mid, nyc = load("travel_fares"), load("travel_late"), load("travel_midtrip"), load("travel_nyc")
@@ -450,7 +459,7 @@ def build(out, pages_path=None):
         f"{n['tr_lightgbm']:.1f} minutes against {n['tr_planner']:.1f} for the planner, a gain that is not yet "
         f"statistically significant, while the bound covers {n['tr_p90']:.0f}% of trips"
         + (f"; on a simulated semester with larger delays it is {-sc['planner']['mean_diff_min']:.1f} minutes a "
-           "trip better than the planner (p < 0.001)." if sc else "."),
+           f"trip better than the planner ({p_text(sc['planner']['wilcoxon_p'])})." if sc else "."),
         "Every model is tested on data it never trained on, against the method the student's app uses today. All "
         "models run on a Mac, and mail is only read, so no personal data leaves the machine.",
         "**Keywords:** table structure recognition, Table Transformer, DistilBERT, e-mail classification, "
@@ -736,7 +745,7 @@ def build(out, pages_path=None):
              ["pandas, NumPy, Parquet", "3.1.1, 2.5.5", "data handling and storage"],
              ["Gradio", "6.32.0", "the local demo (five pages)"],
              ["DVC", "3.67.1", "the pipeline: simulate → travel, mail, timetable; dvc repro rebuilds everything"],
-             ["MLflow", "3.18.0", "experiment tracking: parameters and metrics of every run (72 runs, 4 experiments)"],
+             ["MLflow", "3.18.0", f"experiment tracking: parameters and metrics of every run ({mlflow_runs()})"],
              ["pytest", "9.2.0", f"{tests} automated tests"],
              ["Git, GitHub", "—", "version control; public repository with code and results, no personal data"],
              ["Matplotlib", "3.11.2", "figures in this report"]],
@@ -807,7 +816,7 @@ def build(out, pages_path=None):
                "both a weekday and a calendar day, the calendar day wins. Match courses to the timetable's subjects.",
                "Merge duplicates and hand events, tasks and cancellations to the planner."], numbered=True)
     R.para(f"**Training.** The synthetic inbox has {n['mail_train']:,} training and {n['mail_test']:,} test mails; the "
-           "test mails come from templates and senders kept out of training, and 64 hand-written mails form the "
+           "test mails are written from subject and body templates kept out of training, and 64 hand-written mails form the "
            "validation set. The classifier trains for 4 epochs with AdamW (learning rate 4×10^{-5}, weight decay "
            "0.01, warm-up over the first 10% of steps then linear decay, gradient clipping at 1.0, batch 32); the "
            "tagger for 3 epochs (learning rate 5×10^{-5}, batch 16).")
@@ -901,27 +910,28 @@ def build(out, pages_path=None):
     fig = R.figure(SCREENS / "timetable_overlay.png", "Timetable page: the grid found on the student's real timetable (blue rows and columns, green merged cells)", 6.2)
     fig = R.figure(SCREENS / "week.png", "My week: classes from the timetable, events and tasks from mail, clashes and times to leave", 4.3)
     fig = R.figure(SCREENS / "mail.png", "Mail page: a made-up mail classified as an event, with the date, time, place and course found", 5.6)
-    fig = R.figure(SCREENS / "ways.png", "Getting there: the time to leave from the upper bound, the weather, and every way with its fare", 4.6)
+    fig = R.figure(SCREENS / "ways.png", "Getting there: the time to leave from the upper bound, the weather, and every way with its fare where known", 4.6)
 
     R.h2("Unit and Integration Testing Results")
     R.para(f"**Unit tests.** {tests} automated tests (pytest) cover each module's logic; all {tests} pass.")
+    per = {f.name: str(len(re.findall(r"^def test_", f.read_text(), re.M))) for f in (ROOT / "tests").glob("test_*.py")}
     R.table([["Test file", "Tests", "What is checked", "Result"],
-             ["test_timetable.py", "7", "every drawn session recovered by the parser; real schedule round trip; weekday and time reading; fuzzy subject matching; ruled grids read from lines; tables ruled only outside left to the model; electives and rooms split out", "pass"],
-             ["test_mail.py", "14", "keyword rules; dates (explicit beats weekday, relatives resolve; calendar day beats a bare weekday); times; spans point at their text; span F1; cut mail keeps valid spans; tags widened to words; label priority and queue", "pass"],
-             ["test_travel.py", "8", "PathOS's rule reproduced; conformal margin reaches its level; planner offers sensible ways; fare factor; margins follow how variable each kind of trip is; travel log becomes trips; rain slows roads", "pass"],
-             ["test_week.py", "4", "abbreviated courses in mail match subjects; a cancellation mail removes the session; parallel sessions become electives; a typed time means today", "pass"],
-             ["test_inbox.py", "4", "mail bodies cleaned of quotes, links and footers; mbox round trip; Gmail and Workspace addresses use Gmail's IMAP; each mailbox kept apart", "pass"],
-             ["test_pathos_import.py", "4", "backup tables read in IST; unknown versions rejected; travel-log dates; coordinates rounded", "pass"]],
+             ["test_timetable.py", per["test_timetable.py"], "every drawn session recovered by the parser; real schedule round trip; weekday and time reading; fuzzy subject matching; one-off misspellings corrected but room numbers never swapped; ruled grids read from lines; tables ruled only outside left to the model; electives and rooms split out", "pass"],
+             ["test_mail.py", per["test_mail.py"], "keyword rules; dates (explicit beats weekday, relatives resolve; calendar day beats a bare weekday); times; spans point at their text; span F1; cut mail keeps valid spans; tags widened to words; label priority and queue", "pass"],
+             ["test_travel.py", per["test_travel.py"], "PathOS's rule reproduced; conformal margin reaches its level; planner offers sensible ways; fare factor; margins follow how variable each kind of trip is; travel log becomes trips; rain slows roads", "pass"],
+             ["test_week.py", per["test_week.py"], "abbreviated courses in mail match subjects; a cancellation mail removes the session; parallel sessions become electives; a typed time means today", "pass"],
+             ["test_inbox.py", per["test_inbox.py"], "mail bodies cleaned of quotes, links and footers; mbox round trip; Gmail and Workspace addresses use Gmail's IMAP; each mailbox kept apart", "pass"],
+             ["test_pathos_import.py", per["test_pathos_import.py"], "backup tables read in IST; unknown versions rejected; travel-log dates; coordinates rounded", "pass"]],
             [1.4, 0.5, 3.8, 0.5], f"Unit tests ({tests}, all passing)", size=9, text=True)
     R.para("**Integration tests.** The whole pipeline is checked end to end: dvc repro (or ontime all) regenerates "
            "the synthetic data, trains all three modules, evaluates them and rewrites every results file, and the "
            "demo is exercised page by page:", keep=True)
     R.table([["Case", "Input", "Expected", "Observed", "Result"],
-             ["Timetable photo → schedule", "the student's real timetable scan", "28 sessions over 6 days, nothing misread", "28 sessions, 6 days, 0 flagged", "pass"],
+             ["Timetable photo → schedule", "the student's real timetable scan", "28 sessions over 6 days, nothing misread", "28 of 28 sessions and 23 of 23 rooms right, 6 days, 0 flagged", "pass"],
              ["Second real timetable", "another college's phone photo", "every session read", "22 of 22 sessions", "pass"],
              ["Mail → kind and details", "made-up CIE notice (Figure 5.3)", "event; 4 Jan, 10:00, CR-301, Deep Learning", "event (100%); 2027-01-04, 10:00, CR-301, Deep Learning", "pass"],
              ["Week = schedule + mail + travel", "week of 14 Dec, sample inbox", "classes, mail items, clashes, leave-by times", "22 items from mail, clashes marked, a leave-by time each day", "pass"],
-             ["Getting there", "college by 09:00", "a time to leave and every way with a fare", "leave 08:25 (bike taxi, 24–35 min, ₹98); 4 ways", "pass"],
+             ["Getting there", "college by 09:00, Mon 28 Dec", "a time to leave; every way with its time, and its fare where known", "leave 08:25 (bike taxi, 24–34 min, ₹98); 4 ways, 3 with a fare", "pass"],
              ["Rebuild from scratch", "dvc repro", "all models retrained, results files rewritten", "all stages ran; results match this report", "pass"]],
             [1.3, 1.3, 1.4, 1.6, 0.5], "Integration tests", size=9, text=True)
 
@@ -959,25 +969,35 @@ def build(out, pages_path=None):
            f"{held['flagged_actually_wrong']} of {held['flagged']} flagged sessions were really misread. The "
            "student's own timetable is scored against the schedule PathOS saved from it, an answer key made by "
            "PathOS's reader, which favours PathOS.")
-    rows = [["Step", "Sessions F1", "Perfect pages", "Courier New", "Horizontal lines only", "With a faculty table"]]
+    R.para(f"Rooms are scored apart from sessions: {readers['real_photos']['tatr_finetuned']['room_accuracy']:.0%} were "
+           "right on the two real timetables. Testing found one wrong room on the student's timetable: the step "
+           "that corrects one-off misspellings had changed MEL-CR-508 to the more common MEL-CR-506. It no longer "
+           "swaps one digit for another, though it still removes a stray digit or a letter read as a digit; the "
+           "rule was chosen on training pages, not test pages. On the other college's timetable the OCR reads the "
+           "closing bracket in "
+           "\"[… No. 19]\" as a 1, so both of its printed rooms gain a stray digit.")
+    rows = [["Step", "Sessions F1", "Perfect pages", "Courier New", "Fully ruled", "Few or no lines", "With a faculty table"]]
     for label, key in (("Round 1 structure, Microsoft's detector", "v1_structure_pretrained_detector"),
                        ("Round 1 structure, fine-tuned detector", "v1_structure_finetuned_detector"),
                        ("Round 2 structure, fine-tuned detector", "v2_structure_finetuned_detector")):
         h = ab[key]["synthetic_heldout"]; b = h["breakdown"]
         rows.append([label, f3(h["full_f1"]), f"{h['perfect']}/{h['timetables']}", f"{b['font']['Courier New']['mean_f1']:.2f}",
-                     f"{b['lines']['horizontal']['mean_f1']:.2f}", f"{b['faculty_table']['True']['mean_f1']:.2f}"])
-    lr = lines["synthetic_heldout"]["with_ruled_lines"]
-    rows.append(["+ grid from printed lines (final)", f3(lr["full_f1"]), f"{lr['perfect']}/{lr['timetables']}", "—", "—", "—"])
-    R.para("The first version was weakest on monospace fonts, on tables ruled only horizontally, and on pages with a "
-           "second (faculty) table, which the detector confused with the timetable. Fine-tuning the detector, a "
-           "second round of structure training on harder pages, and reading fully ruled grids off their printed "
-           "lines fixed most of this:", keep=True)
-    R.table(rows, [2.2, 0.8, 0.8, 0.8, 0.9, 0.9], "What each fix bought on the 150 held-out pages", ours=4, size=9.5)
+                     f"{b['lines']['all']['mean_f1']:.2f}", f"{few_lines(b['lines']):.2f}", f"{b['faculty_table']['True']['mean_f1']:.2f}"])
+    lr, by = lines["synthetic_heldout"]["with_ruled_lines"], lines["synthetic_heldout"]["by_ruling"]
+    rest = {k: {"n": v["n"], "mean_f1": v["with_ruled_lines"]} for k, v in by.items()}
+    rows.append(["+ grid read off the printed lines (final)", f3(lr["full_f1"]), f"{lr['perfect']}/{lr['timetables']}", "—",
+                 f"{by['all']['with_ruled_lines']:.2f}", f"{few_lines(rest):.2f}", "—"])
+    R.para("The first version was weakest on monospace fonts, on tables with few or no printed lines, and on pages "
+           "with a second (faculty) table, which the detector confused with the timetable. The first three rows read "
+           "every table with the structure model; fine-tuning the detector and a second round of structure training "
+           "on harder pages fixed most of this. Reading fully ruled grids off their printed lines then helps only "
+           "fully ruled tables, and leaves the rest as the model reads them:", keep=True)
+    R.table(rows, [1.9, 0.7, 0.7, 0.7, 0.7, 0.75, 0.8], "What each fix bought on the 150 held-out pages", ours=4, size=9.5)
     lp = lines["real_photos"]
     R.para(f"Reading the grid off the printed lines matters most on real photos: with the structure model alone, the "
            f"two real timetables score {lp['structure_model_only']['full_f1']:.2f}; with the lines, "
            f"{lp['with_ruled_lines']['full_f1']:.2f}.")
-    R.figure(FIGURES / "timetable_readings.png", "The grid found on two real timetables: the student's (top) and another college's", 5.6)
+    R.figure(FIGURES / "timetable_readings.png", "The grid the fine-tuned reader found on the student's schedule drawn in a college style (top) and on an unseen practice page (bottom)", 5.6)
 
     R.h3("E-mail understanding")
     real, syn = m["kind"]["real"], m["kind"]["synthetic_heldout"]
@@ -998,7 +1018,7 @@ def build(out, pages_path=None):
            "synthetic training mail has few of either, which is where more training data would help most. General "
            "models do poorly here: the local LLM and PathOS's on-device model rarely answer \"ignore\", because a "
            "general model does not know which mail this student ignores. The validation scores are optimistic, "
-           "since that set guided error analysis.")
+           f"since that set guided error analysis. {mail_sender_text(n)}")
     if n["mail_labels_by"] == "assistant":
         R.para(f"**Who labelled the real test mail.** The {n['mail_real_n']} real test mails were labelled blind by an "
                "AI assistant: for each mail only the date, sender, subject and PathOS's one-line summary were shown, "
@@ -1058,8 +1078,8 @@ def build(out, pages_path=None):
                "weeks), where rain and peak-hour delays are larger, the learned correction pays off clearly: LightGBM's "
                f"error is {ss['lightgbm']['mae_min']:.2f} min against {ss['planner']['mae_min']:.2f} for the planner "
                f"({cs['planner']['mean_diff_min']:+.2f} min a trip, 95% interval [{cs['planner']['ci95_low']:+.2f}, "
-               f"{cs['planner']['ci95_high']:+.2f}], p < 0.001) and {ss['pathos_rule']['mae_min']:.2f} for PathOS's rule "
-               f"(p = {cs['pathos_rule']['wilcoxon_p']:.3f}).")
+               f"{cs['planner']['ci95_high']:+.2f}], {p_text(cs['planner']['wilcoxon_p'])}) and "
+               f"{ss['pathos_rule']['mae_min']:.2f} for PathOS's rule ({p_text(cs['pathos_rule']['wilcoxon_p'])}).")
     R.figure(FIGURES / "travel_predicted_vs_actual.png", "Predicted against actual minutes on the real test trips", 5.6)
     fig2 = R.figure(FIGURES / "travel_p90_coverage.png", "Coverage of the upper bound by week on real trips", 4.2)
     R.para(f"The conformal upper bound covers {n['tr_p90']:.0f}% of real test trips (target 90%), against "
@@ -1105,6 +1125,11 @@ def build(out, pages_path=None):
         }.get(n["mail_labels_by"], " were drafted and are being confirmed by the student with the labelling tool."),
         "**Newsletters on the live inbox:** some professional-society newsletters are classified as events; more real "
         "labels are the fix.",
+        *([f"**Familiar senders score higher:** mail from senders the synthetic inbox imitates was classified right "
+           f"{mail_senders(n)[0]['accuracy']:.0%} of the time, other mail {mail_senders(n)[1]['accuracy']:.0%}. No real "
+           "mail was trained on, but the lower figure is the better guide to new kinds of mail."] if mail_senders(n) else []),
+        "**OCR slips in small print:** sessions on both real timetables were read in full, but a closing bracket "
+        "read as a 1 still spoils some room numbers.",
         "**Late arrival and time left mid-trip** are tested only on the simulated semester until there are enough "
         "college mornings.",
         "**One student:** the travel models learn one person's trips; another student needs their own history."])
@@ -1134,10 +1159,10 @@ def build(out, pages_path=None):
     R.table([["Challenge", "Mitigation"],
              ["No public labelled data for photographed timetables, student inboxes or Bengaluru trips",
               "generators that produce labelled synthetic data, with held-out styles and templates; real data kept for testing only"],
-             ["The first timetable model failed on monospace fonts, horizontally ruled tables and pages with a faculty table",
+             ["The first timetable model failed on monospace fonts, tables with few printed lines and pages with a faculty table",
               "failure analysis by style; fine-tuned the detector; a second training round on 3,000 harder pages; grids read off printed lines"],
              ["Tagged details in shortened synthetic mails pointed at the wrong words",
-              "spans checked against their text and widened to whole words; detail span F1 rose from 0.77 to 0.97"],
+              f"spans checked against their text and widened to whole words; detail span F1 rose from 0.77 to {n['mail_span_f1']:.2f}"],
              ["Risk of testing on what the model was tuned on",
               "feature choice moved inside the training weeks of the walk-forward; real mail never used to choose settings"],
              ["Few real trips, so the travel gain over the planner is not significant",
