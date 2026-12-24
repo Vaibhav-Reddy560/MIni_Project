@@ -476,6 +476,9 @@ def use_pathos_mail(show: str = "Coming up"):
     return _render_inbox(frame, f"PathOS backup · {len(frame)} mails to {pd.Timestamp(frame['received_at'].max()):%-d %b}", show)
 
 
+SPAN_LABEL = {"DATE": "date", "TIME": "time", "PLACE": "place", "COURSE": "course"}
+
+
 def try_one_mail(sender, address, subject, body, received):
     from .mail import data, rules
     from .mail.extract import fields_from_spans

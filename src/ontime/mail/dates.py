@@ -57,6 +57,11 @@ def parse_date(phrase: str, received: date) -> date | None:
     return None
 
 
+def is_explicit(phrase: str) -> bool:
+    """Whether a date phrase names a calendar day ("4 January", "04/01/2027"), not a weekday or "tomorrow"."""
+    return any(pattern.search(phrase) for pattern in DATE_PATTERNS[:3])
+
+
 def _ymd(year: str | None, month: int, day: int, received: date) -> date | None:
     try:
         if year:

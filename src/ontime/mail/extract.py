@@ -165,10 +165,17 @@ def venue(text: str, a: int, b: int) -> str | None:
 
 def fields_from_spans(text: str, spans, received) -> dict:
     out = {"date": None, "time": None, "place": None, "course": None}
+    # A mail that names a calendar day anywhere means that day: "CIE-2 on Monday … Monday, 4 January"
+    # is the 4th, even though the bare "Monday" comes first.
+    phrases = [text[a:b].strip() for a, b, kind in spans if kind == "DATE"]
+    for phrase in sorted(phrases, key=lambda p: not dates.is_explicit(p)):
+        out["date"] = dates.parse_date(phrase, received)
+        if out["date"] is not None:
+            break
     for a, b, kind in spans:
         value = text[a:b].strip()
-        if kind == "DATE" and out["date"] is None:
-            out["date"] = dates.parse_date(value, received)
+        if kind == "DATE":
+            continue
         elif kind == "TIME" and out["time"] is None:
             out["time"] = dates.parse_time(value)
         elif kind == "PLACE" and out["place"] is None:

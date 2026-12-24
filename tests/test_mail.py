@@ -130,3 +130,13 @@ def test_saving_a_label_replaces_the_students_earlier_answer(tmp_path):
     assert len(frame) == 2 and data.labels(path).set_index("messageID").loc["a", "kind"] == "event"
     label._save(path, "a", None)
     assert data.labels(path).set_index("messageID").loc["a", "labeller"] == "draft"
+
+
+def test_a_calendar_day_beats_a_bare_weekday():
+    from ontime.mail.extract import fields_from_spans
+    text = "CIE-2 on Monday. It will be held on Monday, 4 January at 10:00 AM."
+    a = text.index("Monday"); b = a + len("Monday")
+    c = text.index("Monday, 4 January"); d = c + len("Monday, 4 January")
+    fields = fields_from_spans(text, [(a, b, "DATE"), (c, d, "DATE")], date(2026, 12, 28))
+    assert fields["date"] == date(2027, 1, 4)
+    assert fields_from_spans("Quiz on Friday", [(8, 14, "DATE")], date(2026, 12, 28))["date"] == date(2027, 1, 1)
