@@ -201,10 +201,10 @@ def fill(src: str, dst: str) -> None:
                             tc.remove(p)
                         for t in tc.iter(qn("w:t")):
                             t.text = ""
-            if i > 0:
-                height = r._tr.trPr.find(qn("w:trHeight")) if r._tr.trPr is not None else None
-                if height is not None:
-                    height.set(qn("w:val"), "300")
+            # Every filled row is as tall as its text: the template's tall empty rows left gaps.
+            height = r._tr.trPr.find(qn("w:trHeight")) if r._tr.trPr is not None else None
+            if height is not None:
+                height.set(qn("w:val"), "300")
     doc.save(dst)
 
 
